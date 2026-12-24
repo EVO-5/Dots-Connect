@@ -19,8 +19,8 @@ import { inbox, inboxTools } from './reactions.js';
 import { limits } from './peers.js';
 
 const relayVersion = '0.1.29';
-const resource = {uri:'ui://dots-in-telegram/'+relayVersion+'/setup.html',name:'Telegram setup',mimeType:'text/html;profile=mcp-app'};
-const linkResource = {...resource,uri:'ui://dots-in-telegram/'+relayVersion+'/open.html',name:'Open Relay'};
+const resource = {uri:'ui://dots-connect/'+relayVersion+'/setup.html',name:'Telegram setup',mimeType:'text/html;profile=mcp-app'};
+const linkResource = {...resource,uri:'ui://dots-connect/'+relayVersion+'/open.html',name:'Open Relay'};
 const component = ({uri},visibility) => ({ui:{resourceUri:uri,visibility},'openai/outputTemplate':uri});
 const schema = properties => ({type:'object',properties,required:Object.keys(properties),additionalProperties:false});
 const read = {readOnlyHint:true,destructiveHint:false,openWorldHint:true};
@@ -556,7 +556,7 @@ async function rpc(env,owner,q) {
   switch(q.method) {
     case 'server/discover': return ok({resultType:'complete',supportedVersions:['2026-07-28'],capabilities});
     case 'initialize': return ok({protocolVersion:['2025-03-26','2025-06-18','2025-11-25'].includes(p.protocolVersion)
-      ? p.protocolVersion : '2025-11-25',serverInfo:{name:'dots-telegram-relay',version:relayVersion,
+      ? p.protocolVersion : '2025-11-25',serverInfo:{name:'dots-connect-relay',version:relayVersion,
         icons:[{src:brand,mimeType:'image/png',sizes:['256x256']}]},capabilities});
     case 'ping': return ok({});
     case 'tools/list': return ok({tools});

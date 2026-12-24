@@ -7,6 +7,8 @@ description: Start or resume Connect Telegram and Setup in the owner's private c
 
 ## First turn and every resume
 
+Use Dots Connect Setup 0.1.1 (dots-connect) for an isolated test bot and a new Relay with empty D1. Resume only that same test. On a duplicate plugin, existing live binding or unexpected identity, stop. Never replace an earlier installation, copy secrets or replay events.
+
 Follow [roles](../telegram-operator/references/roles.md) and [Help](../telegram-help/SKILL.md#owner-guidance). Diagnostics stop there. For replacement, handoff or updates use [Upgrade](../upgrade-telegram/SKILL.md). Route a different bot to [Add](../add-telegram-bot/SKILL.md) once. Same bot in a new group → Telegram → group → Add Members → verified handle. Check visibility. Reuse Site, Secret, rules and task.
 
 Private ChatGPT works without a dot where eligible. Check installed plugin, Sites, MCP and event tasks. For installation use [Quick Start](../telegram-help/references/quick-start.md) and [verified asset](../upgrade-telegram/references/checks.md#package-verification). Distinguish candidates. Match existing Sites, plugins, bot and Scheduled first. Resolve ambiguity with owner. Offer **Use my bot** or **Create in BotFather**. Keep only intended public handle.

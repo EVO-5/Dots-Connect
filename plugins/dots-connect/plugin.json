@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
-  "name": "dots-in-telegram",
-  "version": "0.1.29",
+  "name": "dots-connect",
+  "version": "0.1.1",
   "description": "Connect Telegram to Work. Reply in groups and the paired owner’s private chat and publish announcements, scheduled reports and authorized notifications.",
   "author": {
     "name": "EVO 5"
@@ -16,7 +16,7 @@
     "com.openai": {
       "onboardingSkill": "./skills/connect-telegram/SKILL.md",
       "interface": {
-        "displayName": "Dots in Telegram",
+        "displayName": "Dots Connect",
         "shortDescription": "Connect Telegram to Work",
         "longDescription": "Connect Telegram guides one bot through Setup, resumes existing progress and verifies delivery. Telegram Operator handles the inbox. Social drafts replies. Dot Space links verified cards and Dot GitHub drafts tasks. Ask Telegram Help for diagnostics, Upgrade Telegram for a handoff or Rollback Telegram for a restore plan. Skills depend on account permissions. Installing Setup leaves live subscriptions unchanged.",
         "developerName": "EVO 5",

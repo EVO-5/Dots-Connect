@@ -1,7 +1,7 @@
 import {test,assert,advance,now,post,events,group,topic,callback,incoming,latest,
   setMock,seen,send,options,env,auth,DB,worker,reset,work,save,seed,db,totals} from './fixture.mjs';
 import {accept,chain} from './sql/harness.mjs';
-import {sweep} from '../plugins/dots-in-telegram/relay/dist/server/sql.js';
+import {sweep} from '../plugins/dots-connect/relay/dist/server/sql.js';
 
 test.beforeEach(async()=>{
   reset();

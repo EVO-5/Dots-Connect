@@ -385,7 +385,7 @@ test('owner temporary view is scoped, escaped and expires without an attachment 
   assert((await (await form()).text()).includes('expired'));
 });
 test('non-owner DM destinations are neither listed nor sendable',async()=>{
-  const {remember}=await import('../plugins/dots-in-telegram/relay/dist/server/outbound.js');
+  const {remember}=await import('../plugins/dots-connect/relay/dist/server/outbound.js');
   const d=await remember(env,await state(env),888);
   const n=messages.length;
   assert(!(await list()).destinations.some(x=>x.destination_id===d.id));
@@ -449,6 +449,6 @@ test('profile in owner dashboard and card uses bot photo only, no extra credenti
 test('MCP advertises packaged Dots art without disclosing bot profile',async()=>{
   const {serverInfo}=await rpc('initialize',{protocolVersion:'2025-11-25'});
   const {readFileSync}=await import('node:fs');
-  assert.equal(serverInfo.icons[0].src,'data:image/png;base64,'+readFileSync('plugins/dots-in-telegram/relay/dots-icon.png','base64'));
+  assert.equal(serverInfo.icons[0].src,'data:image/png;base64,'+readFileSync('plugins/dots-connect/relay/dots-icon.png','base64'));
   assert(!JSON.stringify(serverInfo).includes(env.TELEGRAM_BOT_TOKEN));
 });

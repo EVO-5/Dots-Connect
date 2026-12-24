@@ -1,7 +1,7 @@
 import {test,assert,worker,env,auth,db,DB,reset,totals,owner,seed,work,save,state,events,seen,send,
   incoming,options,advance,diag,list,call,callback,group,messages,eyes} from './fixture.mjs';
-import {remember} from '../plugins/dots-in-telegram/relay/dist/server/outbound.js';
-import {sweep} from '../plugins/dots-in-telegram/relay/dist/server/sql.js';
+import {remember} from '../plugins/dots-connect/relay/dist/server/outbound.js';
+import {sweep} from '../plugins/dots-connect/relay/dist/server/sql.js';
 test.beforeEach(async()=>{
   reset();
   callback(204);

@@ -12,7 +12,7 @@ Telegram controls chat visibility and actual writes. One bot has one Relay and o
 
 ## Operator evidence
 
-The callback stays unchanged. On open use `message.topic_id`, null outside a topic even when Telegram supplies a thread number. A missing field is unverified. Resolve the bot from the connection. Apply the exact approved chat and topic rule. See [Operator](../plugins/dots-in-telegram/skills/telegram-operator/SKILL.md).
+The callback stays unchanged. On open use `message.topic_id`, null outside a topic even when Telegram supplies a thread number. A missing field is unverified. Resolve the bot from the connection. Apply the exact approved chat and topic rule. See [Operator](../plugins/dots-connect/skills/telegram-operator/SKILL.md).
 
 The optional `reason_code` is an enumerated Work decision on event replies, dismissals and deferrals. Owner diagnostics can show `decision_reason` for the latest matching revision. It is distinct from transport `reason`, actual queue state and receipt. Missing evidence remains unknown. No callback, log or self-report proves invocation of a particular skill.
 

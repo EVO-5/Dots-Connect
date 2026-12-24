@@ -1,7 +1,7 @@
 import {test,assert,env,worker,rpc,auth,save,state,seed,work,now,advance,reset,db,DB,post,group,direct,
   incoming,events,messages,eyes,calls,call,options,setMock,diag} from './fixture.mjs';
 
-import {sweep,inboxBytes} from '../plugins/dots-in-telegram/relay/dist/server/sql.js';
+import {sweep,inboxBytes} from '../plugins/dots-connect/relay/dist/server/sql.js';
 import {readFileSync} from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
 
@@ -360,7 +360,7 @@ test('owner can reach older daily mail across stable cursor pages and cannot inj
 
 test('mailbox migration backfills existing envelopes and preserves original expiry, including UTF-8 byte counting',()=>{
   const old=new DatabaseSync(':memory:');
-  const migration=name=>readFileSync('plugins/dots-in-telegram/relay/drizzle/'+name+'.sql','utf8');
+  const migration=name=>readFileSync('plugins/dots-connect/relay/drizzle/'+name+'.sql','utf8');
   try{
     for(const name of ['0000_relay_sql','0001_event_order','0002_work_queue'])old.exec(migration(name));
     old.exec("INSERT INTO events(scope,id,chat,topic,received,expires,status,payload,route) VALUES ('one','a','c','t',1,2,'pending','abc','є')");

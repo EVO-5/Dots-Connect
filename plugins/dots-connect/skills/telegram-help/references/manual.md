@@ -6,7 +6,7 @@ Show only the current action, its verified target and the expected result. Confi
 
 ## Setup
 
-Open Plugins → Dots in Telegram → Setup or say “Connect Telegram” privately. Follow the [current step](../../connect-telegram/references/steps.md). For a second bot use “Add Telegram Bot”. For another group open Telegram → group → Add Members → exact existing handle. Check membership and visibility before changing anything else.
+Open Plugins → Dots Connect → Setup or say “Connect Telegram” privately. Follow the [current step](../../connect-telegram/references/steps.md). For a second bot use “Add Telegram Bot”. For another group open Telegram → group → Add Members → exact existing handle. Check membership and visibility before changing anything else.
 
 ## Inbox
 

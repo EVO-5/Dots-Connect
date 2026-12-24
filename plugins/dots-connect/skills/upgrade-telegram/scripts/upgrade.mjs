@@ -1,4 +1,4 @@
-// Source-only edition (2026-12-24). No network fetch. Release parsing uses an offline fixture.
+// Offline Setup verification. No network fetch. Release parsing uses an offline fixture.
 import {createHash} from 'node:crypto';
 import {readFile, writeFile} from 'node:fs/promises';
 import {execFileSync} from 'node:child_process';
@@ -8,7 +8,7 @@ const fixtureOrigin='https://example.invalid';
 const check=(ok,reason)=>{if(!ok)throw Error(reason)};
 const tag=/^v(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})$/;
 const candidate=/^v(?:0|[1-9]\d{0,5})\.(?:0|[1-9]\d{0,5})\.(?:0|[1-9]\d{0,5})-rc\.[1-9]\d{0,5}$/;
-const assetName=v=>'Dots-in-Telegram-Setup-'+v.slice(1)+'.zip';
+const assetName=v=>'Dots-Connect-Setup-'+v+'.zip';
 
 export function releaseAsset(release,requested){
   const v=release.tag_name;
@@ -45,7 +45,8 @@ export function checkPackage(path,v,{restore=false}={}){
   check(new Set(names).size===names.length && names.every(p=>
     /^[a-zA-Z0-9_.\/-]+$/.test(p)&&!p.startsWith('/')&&!p.split('/').includes('..')),'unsafe_entries');
   const m=JSON.parse(unzip('-p',path,'plugin.json'));
-  check(m.name==='dots-in-telegram'&&'v'+m.version===v&&
+  check(m.name==='dots-connect'&&'v'+m.version===v&&
+    m.extensions?.['com.openai']?.interface?.displayName==='Dots Connect'&&
     m.extensions?.['com.openai']?.onboardingSkill==='./skills/connect-telegram/SKILL.md','wrong_package');
   check(names.includes('relay/index.js')&&names.includes('relay/.openai/hosting.json'),'missing_relay');
   // An owner-pinned restore point may predate the current role bundle.

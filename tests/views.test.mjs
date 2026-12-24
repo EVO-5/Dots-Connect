@@ -1,7 +1,7 @@
 import { test, assert, env, seed, work, bot, owner, save, now } from './fixture.mjs';
-import { page } from '../plugins/dots-in-telegram/relay/dist/server/setup.js';
-import { profilePhoto, avatar } from '../plugins/dots-in-telegram/relay/dist/server/retrieval.js';
-import { describeTelegram } from '../plugins/dots-in-telegram/relay/dist/server/overview.js';
+import { page } from '../plugins/dots-connect/relay/dist/server/setup.js';
+import { profilePhoto, avatar } from '../plugins/dots-connect/relay/dist/server/retrieval.js';
+import { describeTelegram } from '../plugins/dots-connect/relay/dist/server/overview.js';
 test('partial diagnostics keep IDs escaped, mark expired or absent entries', async () => {
   const sample = {
     started: '',

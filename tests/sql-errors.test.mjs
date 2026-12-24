@@ -1,14 +1,14 @@
 import {summary} from './fixture.mjs';
 import {test,assert,env,db,DB,reset,seed,work,group,topic,save,state,events,owner,seen,send,
   incoming,options,advance,diag,call,callback,now,setMock,list} from './fixture.mjs';
-import {scopeOf,query,rows,change,pack,unpack} from '../plugins/dots-in-telegram/relay/dist/server/sql.js';
-import {getReplyChain} from '../plugins/dots-in-telegram/relay/dist/server/chain.js';
-import {readEvent,peerRoutes} from '../plugins/dots-in-telegram/relay/dist/server/receipts.js';
-import {ownerCached} from '../plugins/dots-in-telegram/relay/dist/server/retrieval.js';
-import {claimAction,replay,commitAction} from '../plugins/dots-in-telegram/relay/dist/server/actions.js';
-import {writeRecord,resetSameBot,recoveryState} from '../plugins/dots-in-telegram/relay/dist/server/store.js';
-import {admitPeer} from '../plugins/dots-in-telegram/relay/dist/server/peers.js';
-import {trace} from '../plugins/dots-in-telegram/relay/dist/server/delivery.js';
+import {scopeOf,query,rows,change,pack,unpack} from '../plugins/dots-connect/relay/dist/server/sql.js';
+import {getReplyChain} from '../plugins/dots-connect/relay/dist/server/chain.js';
+import {readEvent,peerRoutes} from '../plugins/dots-connect/relay/dist/server/receipts.js';
+import {ownerCached} from '../plugins/dots-connect/relay/dist/server/retrieval.js';
+import {claimAction,replay,commitAction} from '../plugins/dots-connect/relay/dist/server/actions.js';
+import {writeRecord,resetSameBot,recoveryState} from '../plugins/dots-connect/relay/dist/server/store.js';
+import {admitPeer} from '../plugins/dots-connect/relay/dist/server/peers.js';
+import {trace} from '../plugins/dots-connect/relay/dist/server/delivery.js';
 
 let s;
 test.beforeEach(async()=>{

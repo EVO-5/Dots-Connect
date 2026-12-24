@@ -6,10 +6,26 @@ import {symlinkSync,mkdirSync,mkdtempSync,writeFileSync,readFileSync,rmSync,exis
 import {tmpdir} from 'node:os';
 import {join,posix,sep} from 'node:path';
 import {createHash} from 'node:crypto';
-const archive='output/Dots-in-Telegram-Setup.zip';
+const archive='output/Dots-Connect-Setup-v0.1.1.zip';
 const file=p=>execFileSync('unzip',['-p',archive,p],{encoding:'utf8'});
 const skill=name=>file('skills/'+name+'/SKILL.md');
 const manifest=JSON.parse(file('plugin.json'));
+
+test('Setup has a distinct identity and keeps the Telegram runtime contract',()=>{
+  const ui=manifest.extensions['com.openai'];
+  assert.equal(manifest.name,'dots-connect');
+  assert.equal(ui.interface.displayName,'Dots Connect');
+  assert.equal(manifest.version,'0.1.1');
+  assert.equal(archive,'output/Dots-Connect-Setup-v'+manifest.version+'.zip');
+  assert.equal(ui.onboardingSkill,'./skills/connect-telegram/SKILL.md');
+  assert.match(file(ui.onboardingSkill.slice(2)),/^name: connect-telegram$/m);
+  assert.equal(JSON.parse(file('relay/package.json')).version,'0.1.29');
+  assert.match(file('relay/index.js'),/ui:\/\/dots-connect\//);
+  for(const path of ['relay/setup.js','relay/widget.jsx'])assert.match(file(path),/Dots Connect/);
+  for(const path of execFileSync('unzip',['-Z1',archive],{encoding:'utf8'}).trim().split('\n')){
+    if(!path.endsWith('.png'))assert.doesNotMatch(file(path),/dots[ -]in[ -]telegram/i,path);
+  }
+});
 
 test('Relay ZIP locks only patched, build-only Lodash versions for the UI SDK',()=>{
   const {packages}=JSON.parse(file('relay/package-lock.json'));
@@ -84,23 +100,23 @@ test('installed helper builds private prompt from the exact ZIP, refuses overwri
   assert(!existsSync(draft+'2'));
 });
 
-test('restore accepts only a pinned prior stable identity without forcing its skills to match the candidate',t=>{
+test('restore checks the identity of a synthetic same-product archive independently of its skill set',t=>{
   const dir=mkdtempSync(join(tmpdir(),'restore-'));
   t.after(()=>rmSync(dir,{recursive:true,force:true}));
-  const helper='plugins/dots-in-telegram/skills/upgrade-telegram/scripts/upgrade.mjs';
+  const helper='plugins/dots-connect/skills/upgrade-telegram/scripts/upgrade.mjs';
   const files=['relay/index.js','relay/.openai/hosting.json','skills/connect-telegram/SKILL.md'];
   for(const f of files){
     mkdirSync(join(dir,f,'..'),{recursive:true});
     writeFileSync(join(dir,f),file(f));
   }
   const zip=join(dir,'prior.zip');
-  writeFileSync(join(dir,'plugin.json'),JSON.stringify({...manifest,version:'0.1.28'}));
+  writeFileSync(join(dir,'plugin.json'),JSON.stringify({...manifest,version:'0.0.9'}));
   execFileSync('zip',['-q',zip,'plugin.json',...files],{cwd:dir});
   const digest='sha256:'+createHash('sha256').update(readFileSync(zip)).digest('hex');
-  const run=(cmd,v='v0.1.28',sha=digest)=>execFileSync(process.execPath,[helper,cmd,zip,v,sha],{stdio:'pipe',encoding:'utf8'});
+  const run=(cmd,v='v0.0.9',sha=digest)=>execFileSync(process.execPath,[helper,cmd,zip,v,sha],{stdio:'pipe',encoding:'utf8'});
   assert.equal(JSON.parse(run('verify-restore')).digest,digest);
-  assert.throws(()=>run('verify-restore','v0.1.27'));
-  assert.throws(()=>run('verify-restore','v0.1.28',digest+'0'));
+  assert.throws(()=>run('verify-restore','v0.0.8'));
+  assert.throws(()=>run('verify-restore','v0.0.9',digest+'0'));
   assert.throws(()=>run('verify-candidate'));
   assert.throws(()=>run('verify'));
 });

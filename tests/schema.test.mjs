@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {classify,normalize,updateTypes,groupUpdates} from '../plugins/dots-in-telegram/relay/dist/server/schema.js';
+import {classify,normalize,updateTypes,groupUpdates} from '../plugins/dots-connect/relay/dist/server/schema.js';
 
 const chat={id:-10001,title:'Example',type:'supergroup',is_forum:true};
 const from={id:27,is_bot:false,first_name:'Jane',last_name:'Doe',language_code:'uk',username:'example'};

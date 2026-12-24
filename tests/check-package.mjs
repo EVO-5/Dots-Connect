@@ -4,8 +4,8 @@ import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
 
-const root='plugins/dots-in-telegram';
-const zip='output/Dots-in-Telegram-Setup.zip';
+const root='plugins/dots-connect';
+const zip='output/Dots-Connect-Setup-v0.1.1.zip';
 const first=readFileSync(zip);
 const paths=execFileSync('unzip',['-Z1',zip],{encoding:'utf8'}).trim().split('\n');
 const archivePath=(...parts)=>join(...parts).replaceAll('\\','/');
@@ -74,11 +74,24 @@ for(const path of paths.filter(p=>p.endsWith('.md'))){
 }
 for(const doc of ['README.md','README.uk.md']) assert(readFileSync(doc,'utf8').includes(prompt),doc);
 execFileSync(process.execPath,['tests/check-docs.mjs'],{stdio:'inherit'});
-for(const pkg of ['package.json','package-lock.json',root+'/relay/package.json',root+'/relay/package-lock.json'])
-  assert.equal(JSON.parse(readFileSync(pkg)).version,manifest.version);
+const readJSON=path=>JSON.parse(readFileSync(path));
+const relay=readJSON(root+'/relay/package.json');
+assert.equal(manifest.name,'dots-connect');
+assert.equal(manifest.version,'0.1.1');
+assert.equal(relay.version,'0.1.29');
+for(const [dir,name,version] of [['','dots-connect-setup',manifest.version],[root+'/relay/','dots-connect-relay',relay.version]]){
+  const lock=readJSON(dir+'package-lock.json');
+  for(const pkg of [readJSON(dir+'package.json'),lock,lock.packages['']]){
+    assert.equal(pkg.name,name);
+    assert.equal(pkg.version,version);
+  }
+}
 for (const path of ['relay/widget.jsx','relay/index.js'])
-  assert(readFileSync(join(root,path),'utf8').includes("'"+manifest.version+"'"));
+  assert(readFileSync(join(root,path),'utf8').includes("'"+relay.version+"'"));
 execFileSync(process.execPath,['build.mjs'],{stdio:'inherit',env:{...process.env,TZ:'Europe/Kyiv'}});
 const second=readFileSync(zip);
 assert(first.equals(second),'ZIP is not reproducible');
-console.log(manifest.version,paths.length,first.length,createHash('sha256').update(first).digest('hex'));
+const digest=createHash('sha256').update(first).digest('hex');
+for(const doc of ['README.md','README.uk.md','CHANGELOG.md'])
+  assert(readFileSync(doc,'utf8').includes(digest),doc+' Setup SHA-256 mismatch');
+console.log(manifest.version,paths.length,first.length,digest);

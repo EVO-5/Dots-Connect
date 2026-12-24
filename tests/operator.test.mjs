@@ -1,6 +1,6 @@
 import {test,assert,env,db,reset,seed,work,save,call,events,eyes,messages,incoming,
   now,diag,setMock,worker,auth} from './fixture.mjs';
-import {route,reviewReturn,nextSetup} from '../plugins/dots-in-telegram/skills/telegram-operator/scripts/policy.mjs';
+import {route,reviewReturn,nextSetup} from '../plugins/dots-connect/skills/telegram-operator/scripts/policy.mjs';
 
 const bot='example';
 const a={bot,chat:-7001,topic:null,mode:'direct',kind:'local',version:1};

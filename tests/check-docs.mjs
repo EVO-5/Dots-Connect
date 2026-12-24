@@ -15,7 +15,7 @@ const files = new Set(walk('.'));
 const docs = [...files].filter(p=>p.endsWith('.md'));
 const body = p=>readFileSync(p,'utf8');
 const index = 'docs/README.md';
-const plugin = 'plugins/dots-in-telegram/';
+const plugin = 'plugins/dots-connect/';
 const readmes = ['README.md','README.uk.md'];
 const logos = ['dots-icon','dots-site'].map(n=>plugin+'relay/'+n+'.png');
 const graphics = [...files].filter(p=>/\.(?:png|svg|jpe?g|webp|gif|ico|pdf|zip|avif)$/i.test(p));
@@ -27,8 +27,14 @@ assert.equal(metadata.repository,repo);
 assert.equal(metadata.homepage,repo+'#readme');
 assert.equal(ui.websiteURL,metadata.homepage);
 assert.equal(ui.supportURL,repo+'/issues');
-assert.equal(ui.displayName,'Dots in Telegram');
-assert.equal(metadata.name,'dots-in-telegram');
+assert.equal(ui.displayName,'Dots Connect');
+assert.equal(metadata.name,'dots-connect');
+assert.equal(metadata.version,'0.1.1');
+const marketplace=JSON.parse(body('.agents/plugins/marketplace.json'));
+assert.equal(marketplace.plugins.length,1);
+assert.equal(marketplace.plugins[0].name,metadata.name);
+assert.equal(marketplace.plugins[0].source.path,'./'+plugin.slice(0,-1));
+const release=repo+'/releases/tag/v'+metadata.version;
 const targets = new Map(docs.map(p=>[p,new Set()]));
 const anchors = new Map();
 const parsed = new Map();
@@ -44,8 +50,8 @@ let checked=0;
 for (const [p,text] of parsed) {
   for (const [,href] of text.matchAll(/(?:\]\(|<img src=")([^")\s]+)/g)) {
     if (/^https?:/.test(href)) {
-      if (href.startsWith(repo.slice(0,repo.lastIndexOf('/')+1))) assert([repo,repo+'/issues'].includes(href),p);
-      assert(!href.includes('/releases/') && !href.includes('/issues/'),p);
+      if (href.startsWith(repo.slice(0,repo.lastIndexOf('/')+1))) assert([repo,repo+'/issues',release].includes(href),p);
+      assert(href===release || (!href.includes('/releases/') && !href.includes('/issues/')),p);
       continue;
     }
     const [file,hash]=href.split('#').map(decodeURIComponent);
@@ -68,11 +74,11 @@ for (const p of docs) {
 }
 for(const p of readmes) {
   const s=body(p);
-  for (const value of ['SHA256SUMS','sha256sum -c SHA256SUMS','output/Dots-in-Telegram-Setup.zip',
+  for (const value of ['SHA256SUMS','sha256sum -c SHA256SUMS','output/Dots-Connect-Setup-v0.1.1.zip',
     'npm ci','npm run build','npm test','npm run coverage','npm run check:package',
-    '# Dots-Connect',':Duck','v0.1.0','0.1.30-dev.1','0.1.29','ChatGPT Sites',repo,repo+'/issues','Dots in Telegram',logos[0],'Free','Go','telegram.message.received'])
+    '# Dots Connect',':Duck','v0.1.1','dots-connect','0.1.29','ChatGPT Sites',repo,repo+'/issues','Dots Connect',logos[0],'Free','Go','telegram.message.received'])
     assert(s.includes(value),p+' missing '+value);
-  assert(!s.includes('git rev-parse')&&!s.includes('/releases/'));
+  assert(!s.includes('git rev-parse')&&s.includes(release));
   assert(targets.get(p).has(readmes.find(t=>t!==p)));
 }
 // Normalize the two intentional language switches before comparing the guides.

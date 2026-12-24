@@ -59,7 +59,7 @@ test('A20 retry count vs dashboard',async()=>{
  assert.equal(row.attempt,2);assert.equal(status.recentActivity.retained,1);
 });
 test('A21 upgrade queue helper after TTL',async()=>{
- const {reviewQueue}=await get('plugins/dots-in-telegram/skills/upgrade-telegram/scripts/upgrade.mjs');
+ const {reviewQueue}=await get('plugins/dots-connect/skills/upgrade-telegram/scripts/upgrade.mjs');
  const id=await ping(21);await open(id);setMock({mode:'timeout'});await call('sendMessage',args(id,21));
  const action=async()=>reviewQueue(await diag({upgrade_check:true}));
  assert.equal(await action(),'review_without_retry');advance(3600010);

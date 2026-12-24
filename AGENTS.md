@@ -1,4 +1,4 @@
-# Dots in Telegram — instructions for agents
+# Dots Connect — instructions for agents
 
 Use OpenAI’s maintained components and native workflows. Keep the integration small. The bot’s Telegram connector is its Relay, deployed as a serverless ChatGPT Site. The only credential the owner supplies per connection is the Telegram bot token.
 

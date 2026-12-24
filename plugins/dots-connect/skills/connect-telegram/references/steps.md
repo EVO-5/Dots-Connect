@@ -4,7 +4,7 @@
 
 Offer one private Relay with storage and MCP. Require native approvals. Ask once before public access. Telegram needs public HTTPS. Anyone with the link sees sign-in. Only owner accesses tools, dashboard and data. On decline keep private and offer **Resume setup**.
 
-Use Sites, source root [relay](../../../relay/), returned project_id in .openai/hosting.json, MCP, d1 DB, r2 null and all Drizzle migrations. Node 24, npm ci, npm run build. Check dist/server/index.js and dist/.openai/drizzle. Set SITE_ORIGIN to exact HTTPS origin, OWNER_EMAIL to verified owner and SECRET_SETTINGS_URL only to verified project settings. Deploy reviewed 0.1.29 privately first. Never overwrite another version or binding.
+Use Sites, source root [relay](../../../relay/), returned project_id in .openai/hosting.json, MCP, d1 DB, r2 null and all Drizzle migrations. Node 24, npm ci, npm run build. Check dist/server/index.js and dist/.openai/drizzle. Set SITE_ORIGIN to exact HTTPS origin, OWNER_EMAIL to verified owner and SECRET_SETTINGS_URL only to verified project settings. Deploy the reviewed Relay 0.1.29 from Dots Connect Setup 0.1.1 privately first. Never overwrite another version or binding.
 
 **Connect this Relay** via generated Site plugin. **Or do it yourself** — Plugins → that plugin → Install or Connect if offered. Verify authenticated bridge_status, origin, setup_url and build. After consent set and read back audience. Require storageReady and publicReachable before token entry. A nonce tests reachability only. For active Secret check signed probe. Identify failed check, deployment or migration. Preserve progress.
 

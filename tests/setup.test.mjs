@@ -21,7 +21,7 @@ import {
   now,
   config, options, send, messages,
 } from './fixture.mjs';
-import { groupUpdates } from '../plugins/dots-in-telegram/relay/dist/server/schema.js';
+import { groupUpdates } from '../plugins/dots-connect/relay/dist/server/schema.js';
 
 const original = globalThis.fetch,
   token = env.TELEGRAM_BOT_TOKEN;
@@ -547,7 +547,7 @@ test('resume the same Relay after a saved Secret and private Site without switch
 });
 
 test('preparation, intended handle and changed pending review are isolated from the binding',async()=>{
-  const {progress}=await import('../plugins/dots-in-telegram/relay/dist/server/i18n.js');
+  const {progress}=await import('../plugins/dots-connect/relay/dist/server/i18n.js');
   assert.match(progress(6,x=>x),/6\/6 · Work$/);
   const prepare=intended_username=>rpc('tools/call',{name:'bridge_owner_card',arguments:{view:'onboarding',intended_username}});
   const probe=(body,headers={})=>worker.fetch(new Request(env.SITE_ORIGIN+'/setup-probe',{

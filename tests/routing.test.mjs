@@ -36,9 +36,9 @@ import {
   remember,
   linkMigration,
   migratedTo,
-} from '../plugins/dots-in-telegram/relay/dist/server/outbound.js';
-import { admitPeer } from '../plugins/dots-in-telegram/relay/dist/server/peers.js';
-import { writeRecord, loadRecord } from '../plugins/dots-in-telegram/relay/dist/server/store.js';
+} from '../plugins/dots-connect/relay/dist/server/outbound.js';
+import { admitPeer } from '../plugins/dots-connect/relay/dist/server/peers.js';
+import { writeRecord, loadRecord } from '../plugins/dots-connect/relay/dist/server/store.js';
 const network=globalThis.fetch;
 let s;
 test.beforeEach(async () => {
@@ -269,7 +269,7 @@ test('revocation disables live routes and invalid attempts do not create new gra
   assert((await diag()).entries.some(row=>row.duplicate && row.previous_reason==='subscription_expired'));
 });
 test('subscription validation rejects malformed triggers, conflicting tasks and incorrect challenges', async () => {
-  const { subscribe } = await import('../plugins/dots-in-telegram/relay/dist/server/events.js');
+  const { subscribe } = await import('../plugins/dots-connect/relay/dist/server/events.js');
   const p = {
     name: 'telegram.message.received',
     arguments: { channel: 'inbox' },

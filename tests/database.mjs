@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import {resolve} from 'node:path';
 
-export const server=resolve('plugins/dots-in-telegram/relay/dist/server');
+export const server=resolve('plugins/dots-connect/relay/dist/server');
 const migrations=resolve(server,'../.openai/drizzle');
 const read=f=>readFileSync(resolve(migrations,f),'utf8');
 const schema=JSON.parse(read('meta/_journal.json')).entries.map(({tag})=>read(tag+'.sql')).join('\n');

@@ -1,4 +1,6 @@
-# Source preview · clean tests only
+# Dots Connect Setup 0.1.1 · fresh installs only
+
+Setup uses the dots-connect plugin identifier. Relay 0.1.29 retains event schema 4. Stop if an import offers to replace an existing installation.
 
 Follow [Quick Start](quick-start.md). Earlier pilot compatibility and restore procedures are historical. Do not switch a live installation.
 

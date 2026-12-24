@@ -6,7 +6,7 @@ import icon from './dots-icon.png';
 import './widget.css';
 import {language,translator,progress,testLabel} from './i18n.js';
 
-const app = new App({name:'Dots in Telegram',version:'0.1.29'});
+const app = new App({name:'Dots Connect',version:'0.1.29'});
 const botFather = 'https://t.me/BotFather';
 const prompts = {
   open: [0,'Open Relay',''],
@@ -105,7 +105,7 @@ function Card() {
   const button = (label,handler,secondary=false) =>
     <Button size="lg" disabled={busy} variant={secondary?'outline':'solid'} color={secondary?'secondary':step==='replace'?'danger':'primary'} onClick={handler}>{t(label)}</Button>;
   return <main aria-busy={busy}>
-    <header><img src={icon} alt="" width="32" height="32" style={{borderRadius:8}}/><b>Dots in Telegram</b>{n>0 && <small>{progress(n,t)}</small>}</header>
+    <header><img src={icon} alt="" width="32" height="32" style={{borderRadius:8}}/><b>Dots Connect</b>{n>0 && <small>{progress(n,t)}</small>}</header>
     {n>0 && <progress className="setup-progress" max="6" value={n} aria-label={progress(n,t)}/>}
     <h2 aria-live="polite" data-tone={step==='subscribed' && data.privateTest==='confirmed'?'good':step==='blocked'||data.rejected?'bad':step==='cancelled'?'idle':'wait'}>{t(checkDeployment?'Check saved settings':step==='subscribed'?testLabel(data.privateTest):title)}</h2>
     {username && <div className="identity"><img src={data.avatar || icon} alt="" width="40" height="40" style={{borderRadius:data.avatar?"50%":9,objectFit:"cover"}}/><strong dir="auto">{displayName}</strong> @{username}</div>}

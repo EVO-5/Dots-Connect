@@ -29,4 +29,4 @@ Use statusLine for current verified inputs. Compare confirmed changes only. Igno
 
 ## Library
 
-Use Dots in Telegram for product files and the localized Projects / project name otherwise. Move only confirmed files within scope. ROF means review. Leave uncertain items. Link native Sites and Pages in place. No copies or deletion without separate approval.
+Use Dots Connect for product files and the localized Projects / project name otherwise. Move only confirmed files within scope. ROF means review. Leave uncertain items. Link native Sites and Pages in place. No copies or deletion without separate approval.

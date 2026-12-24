@@ -1,6 +1,6 @@
 # First connection
 
-[English steps](../../plugins/dots-in-telegram/skills/telegram-help/references/quick-start.md) · [Українські кроки](../../plugins/dots-in-telegram/skills/telegram-help/references/quick-start.uk.md)
+[English steps](../../plugins/dots-connect/skills/telegram-help/references/quick-start.md) · [Українські кроки](../../plugins/dots-connect/skills/telegram-help/references/quick-start.uk.md)
 
 Start in a private chat with **Setup** or **Connect Telegram**. Use an isolated bot and an empty Relay database. Resume the same test after an interruption. Stop if the bot, Site or listener belongs to another setup.
 

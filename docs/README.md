@@ -1,8 +1,8 @@
-# Dots-Connect · Documentation · Покажчик
+# Dots Connect · Documentation · Покажчик
 
-Build and verify the local Setup ZIP using the guide below. Use only isolated test resources.
+Verify the Dots Connect v0.1.1 Setup ZIP using the guide below. Use only isolated test resources.
 
-Зберіть і звірте локальний ZIP Setup за посібником нижче. Використовуйте лише окремі тестові ресурси.
+Звірте ZIP Setup для Dots Connect v0.1.1 за посібником нижче. Використовуйте лише окремі тестові ресурси.
 
 Skills link to their local guides. The isolated Work bundle can only link to its own roles and tools. Use this index in the repository to change sections.
 
@@ -28,31 +28,31 @@ Skills link to their local guides. The isolated Work bundle can only link to its
 
 ## Owner tools
 
-- [Connect Telegram](../plugins/dots-in-telegram/skills/connect-telegram/SKILL.md)
-- [Add Telegram Bot](../plugins/dots-in-telegram/skills/add-telegram-bot/SKILL.md)
-- [Telegram Help](../plugins/dots-in-telegram/skills/telegram-help/SKILL.md)
-- [Upgrade Telegram](../plugins/dots-in-telegram/skills/upgrade-telegram/SKILL.md)
-- [Rollback Telegram](../plugins/dots-in-telegram/skills/rollback-telegram/SKILL.md)
-- [Dot Space](../plugins/dots-in-telegram/skills/dot-space/SKILL.md)
-- [Dot GitHub](../plugins/dots-in-telegram/skills/dot-github/SKILL.md)
-- [Telegram Social Test](../plugins/dots-in-telegram/skills/telegram-social-test/SKILL.md)
+- [Connect Telegram](../plugins/dots-connect/skills/connect-telegram/SKILL.md)
+- [Add Telegram Bot](../plugins/dots-connect/skills/add-telegram-bot/SKILL.md)
+- [Telegram Help](../plugins/dots-connect/skills/telegram-help/SKILL.md)
+- [Upgrade Telegram](../plugins/dots-connect/skills/upgrade-telegram/SKILL.md)
+- [Rollback Telegram](../plugins/dots-connect/skills/rollback-telegram/SKILL.md)
+- [Dot Space](../plugins/dots-connect/skills/dot-space/SKILL.md)
+- [Dot GitHub](../plugins/dots-connect/skills/dot-github/SKILL.md)
+- [Telegram Social Test](../plugins/dots-connect/skills/telegram-social-test/SKILL.md)
 
 ## Incoming Work and sender tools
 
-- [Telegram Operator](../plugins/dots-in-telegram/skills/telegram-operator/SKILL.md)
-- [Telegram Social](../plugins/dots-in-telegram/skills/telegram-social/SKILL.md)
-- [Telegram Send Message](../plugins/dots-in-telegram/skills/telegram-send-message/SKILL.md)
-- [Telegram Rich Message](../plugins/dots-in-telegram/skills/telegram-rich-message/SKILL.md)
-- [Telegram Media](../plugins/dots-in-telegram/skills/telegram-media/SKILL.md)
+- [Telegram Operator](../plugins/dots-connect/skills/telegram-operator/SKILL.md)
+- [Telegram Social](../plugins/dots-connect/skills/telegram-social/SKILL.md)
+- [Telegram Send Message](../plugins/dots-connect/skills/telegram-send-message/SKILL.md)
+- [Telegram Rich Message](../plugins/dots-connect/skills/telegram-rich-message/SKILL.md)
+- [Telegram Media](../plugins/dots-connect/skills/telegram-media/SKILL.md)
 
 ## Packaged references
 
-- [Setup steps](../plugins/dots-in-telegram/skills/connect-telegram/references/steps.md)
-- [Quick Start](../plugins/dots-in-telegram/skills/telegram-help/references/quick-start.md)
-- [Швидкий старт](../plugins/dots-in-telegram/skills/telegram-help/references/quick-start.uk.md)
-- [Manual steps](../plugins/dots-in-telegram/skills/telegram-help/references/manual.md)
-- [Test checklist](../plugins/dots-in-telegram/skills/telegram-help/references/acceptance.md)
-- [Build scope](../plugins/dots-in-telegram/skills/telegram-help/references/changes.md)
-- [Space records](../plugins/dots-in-telegram/skills/dot-space/references/records.md)
-- [Compatibility checks](../plugins/dots-in-telegram/skills/upgrade-telegram/references/checks.md)
-- [Work roles and return paths](../plugins/dots-in-telegram/skills/telegram-operator/references/roles.md)
+- [Setup steps](../plugins/dots-connect/skills/connect-telegram/references/steps.md)
+- [Quick Start](../plugins/dots-connect/skills/telegram-help/references/quick-start.md)
+- [Швидкий старт](../plugins/dots-connect/skills/telegram-help/references/quick-start.uk.md)
+- [Manual steps](../plugins/dots-connect/skills/telegram-help/references/manual.md)
+- [Test checklist](../plugins/dots-connect/skills/telegram-help/references/acceptance.md)
+- [Build scope](../plugins/dots-connect/skills/telegram-help/references/changes.md)
+- [Space records](../plugins/dots-connect/skills/dot-space/references/records.md)
+- [Compatibility checks](../plugins/dots-connect/skills/upgrade-telegram/references/checks.md)
+- [Work roles and return paths](../plugins/dots-connect/skills/telegram-operator/references/roles.md)

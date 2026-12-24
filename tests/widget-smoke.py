@@ -6,7 +6,7 @@ import sys
 
 width = int(sys.argv[1]) if len(sys.argv)>1 else 390
 widget = subprocess.check_output(['node','--input-type=module','-e',
- "import html from './plugins/dots-in-telegram/relay/dist/server/widget.js'; process.stdout.write(html)"], encoding='utf-8')
+ "import html from './plugins/dots-connect/relay/dist/server/widget.js'; process.stdout.write(html)"], encoding='utf-8')
 host="""<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><style>body{margin:0}iframe{width:100%;border:0;height:950px}</style>
 <iframe src="https://widget.test/widget"></iframe><script>
 const frame=document.querySelector("iframe");

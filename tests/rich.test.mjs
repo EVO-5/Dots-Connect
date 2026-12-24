@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { renderRich } from '../plugins/dots-in-telegram/relay/dist/server/rich.js';
+import { renderRich } from '../plugins/dots-connect/relay/dist/server/rich.js';
 const card = { heading: 'Тест', paragraph: 'Привіт 🦆!' };
 const url = 'https://docs.telegram.org/path#heading';
 const render = (a) => renderRich({ ...card, ...a }, (x) => x !== 'private');

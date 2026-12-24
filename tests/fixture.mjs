@@ -4,7 +4,7 @@ import {createHmac} from 'node:crypto';
 import assert from 'node:assert/strict';
 import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
-const dir = resolve('plugins/dots-in-telegram/relay/dist/server');
+const dir = resolve('plugins/dots-connect/relay/dist/server');
 const {default:worker} = await import(pathToFileURL(dir+'/index.js'));
 const {derive,save,state,loadRecord} = await import(pathToFileURL(dir+'/store.js'));
 import {DB,db,reset,snapshot,totals} from './database.mjs';

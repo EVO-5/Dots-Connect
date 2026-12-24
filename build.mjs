@@ -4,8 +4,12 @@ import { readFileSync, writeFileSync, utimesSync, chmodSync, mkdirSync, mkdtempS
 import { dirname, join } from 'node:path';
 
 const root = import.meta.dirname;
-const plugin = join(root, 'plugins/dots-in-telegram');
+const plugin = join(root, 'plugins/dots-connect');
 const relay = join(plugin, 'relay');
+const manifest = JSON.parse(readFileSync(join(plugin, 'plugin.json')));
+if (manifest.name !== 'dots-connect' || manifest.version !== JSON.parse(readFileSync(join(root, 'package.json'))).version)
+  throw Error('Unexpected Dots Connect Setup identity');
+const asset = 'Dots-Connect-Setup-v' + manifest.version + '.zip';
 if (process.versions.node.split('.')[0] !== '24') throw Error('Use Node.js 24');
 // npm.cmd is a shell script on Windows. Run the calling npm CLI under this Node instead.
 const npm = process.env.npm_execpath;
@@ -51,7 +55,7 @@ try {
   if (bytes > 250000) throw Error('Setup ZIP exceeds 250 kB');
   if (bytes > 200000) console.warn('Setup ZIP above 200 kB target:',bytes);
   execFileSync('unzip', ['-tqq',archive]);
-  renameSync(archive, join(out, 'Dots-in-Telegram-Setup.zip'));
+  renameSync(archive, join(out, asset));
 } finally {
   rmSync(dir, { recursive:true, force:true });
 }

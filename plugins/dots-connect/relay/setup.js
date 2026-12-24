@@ -338,7 +338,7 @@ export function page(view,data={},header='en') {
     return '<div class="cards">'+(v.subscribed?inboxPanel(v.box):'')+work+'<section id="status" aria-label="'+tr('Bot status')+'">'+
       '<div class="snapshot"><div class="profile t-'+tone+'"><div class="portrait">'+
       '<img class="avatar'+(v.photo?.src?'':' brand-fallback')+'" width="72" height="72" alt="'+
-        (v.photo?.src?tr('Telegram profile photo'):'Dots in Telegram')+'" src="'+safe(v.photo?.src || '/dots.png')+'"></div>'+
+        (v.photo?.src?tr('Telegram profile photo'):'Dots Connect')+'" src="'+safe(v.photo?.src || '/dots.png')+'"></div>'+
       '<div class="identity"><h1 dir="auto">'+safe(v.name)+'</h1><span class="when">'+(v.username?'@'+safe(v.username):tr('Profile unavailable'))+'</span>'+
       '<span class="state">'+safe(label)+'</span></div></div>'+metrics(v.log)+'</div>'+
       (bio?'<p dir="auto" class="bio">'+safe(bio)+'</p>':'')+
@@ -511,8 +511,8 @@ export function page(view,data={},header='en') {
       catch{result.textContent=request}
     };
   `+(view==='pair' && data.command?copyScript:''):'';
-  const html=`<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow,nosnippet,max-image-preview:none"><link rel="icon" type="image/png" href="/dots.png"><title>${tr("Connect Telegram")} · Dots in Telegram</title><style>${css}</style></head>
-  <body><main class="${view==='done'?'board overview':''}"><header><div class="brand">${dots(36)}Dots in Telegram</div><span>${tr(view==='done'?'Overview':view==='cache'?'Temporary data':'Bot setup')}</span></header>
+  const html=`<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow,nosnippet,max-image-preview:none"><link rel="icon" type="image/png" href="/dots.png"><title>${tr("Connect Telegram")} · Dots Connect</title><style>${css}</style></head>
+  <body><main class="${view==='done'?'board overview':''}"><header><div class="brand">${dots(36)}Dots Connect</div><span>${tr(view==='done'?'Overview':view==='cache'?'Temporary data':'Bot setup')}</span></header>
   ${view==='done'?screen(view,data):'<section class="'+(guest?'hero':view==='cache'?'overview':'')+'">'+stage+screen(view,data)+'</section>'}<footer>${icon('lock',15)}${tr('Only the Relay owner can manage this connection.')}</footer>${!guest && view!=='done' && view!=='cache'?'<footer>'+tr('Sites → this bot’s Relay → More actions → Settings')+'</footer>':''}${selector}</main>${nonce?'<script nonce="'+nonce+'">'+script+'</script>':''}</body></html>`;
   return new Response(html,{status:view==='denied'?403:200,headers:{
     'Content-Type':'text/html; charset=utf-8','Cache-Control':'private, no-store','Content-Language':lang,'Vary':'Cookie, Accept-Language','X-Robots-Tag':'noindex, nofollow, nosnippet, max-image-preview:none',
