@@ -1,0 +1,6 @@
+interface:
+  display_name: "Dot GitHub"
+  short_description: "Draft one issue, verify an assignee or cite a source"
+  default_prompt: "Use $dot-github to find duplicates and draft one issue. Do not publish."
+policy:
+  allow_implicit_invocation: true

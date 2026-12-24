@@ -1,0 +1,6 @@
+interface:
+  display_name: "Dot Space"
+  short_description: "Link people, Dots and proof in a private report"
+  default_prompt: "Use $dot-space to audit my private catalog, links and project status. Report only."
+policy:
+  allow_implicit_invocation: true

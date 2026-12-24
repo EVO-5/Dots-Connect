@@ -1,0 +1,4 @@
+interface:
+  display_name: "Add Telegram Bot"
+  short_description: "Create or connect another bot with its own Relay and Work task"
+  default_prompt: "Use $add-telegram-bot to connect a new Telegram bot."

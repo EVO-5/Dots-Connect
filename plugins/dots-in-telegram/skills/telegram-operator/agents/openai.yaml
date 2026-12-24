@@ -1,0 +1,6 @@
+interface:
+  display_name: "Telegram Operator"
+  short_description: "Handle one approved Telegram inbox and confirm outcomes"
+  default_prompt: "Use $telegram-operator to process the trusted inbox event on this Relay under the saved owner rules."
+policy:
+  allow_implicit_invocation: true

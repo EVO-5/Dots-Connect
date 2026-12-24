@@ -1,0 +1,6 @@
+interface:
+  display_name: "Telegram Social"
+  short_description: "Decide what to say within one approved audience"
+  default_prompt: "Use $telegram-social to draft a brief answer or choose silence for this audience. Do not send."
+policy:
+  allow_implicit_invocation: true

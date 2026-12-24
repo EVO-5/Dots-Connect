@@ -1,0 +1,37 @@
+* {box-sizing:border-box}
+body {margin:0;background:transparent;color:var(--color-text-primary,CanvasText);font:15px/1.45 var(--font-sans,system-ui)}
+main {padding:18px;overflow-wrap:anywhere}
+header {display:flex;align-items:center;gap:10px}
+header {flex-wrap:wrap} header small {flex-basis:100%}
+h2 {font-size:21px;line-height:1.22;letter-spacing:-.45px;margin:13px 0 7px}
+p,.identity {margin:8px 0}
+code,.identity {display:inline-block;background:#7499a51a;padding:5px 9px;border-radius:7px;font-size:14px}
+.identity {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.actions {display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin:17px 0}
+.actions button {width:100%;min-height:44px}
+button {border:0;background:transparent;max-width:100%}
+aside,small {font-size:13px;color:var(--color-text-secondary,inherit)}
+aside {border-top:1px solid #8999aa40;padding-top:13px}
+.path {margin-top:9px;font-weight:500}
+[role=alert] {font-weight:500}
+
+.bot-flags{font-size:14px;margin:12px 0}.bot-flags div{display:flex;justify-content:space-between;gap:10px;padding:5px 0}
+
+[data-tone=good]{color:#116743}
+[data-tone=bad]{color:#ad242b}
+[data-tone=wait]{color:#815600}
+:root[data-theme=dark] [data-tone=good]{color:#79e6ac}
+:root[data-theme=dark] [data-tone=bad]{color:#ff999a}
+:root[data-theme=dark] [data-tone=wait]{color:#ffda67}
+
+.app-link{padding:4px 0;overflow-wrap:anywhere}
+.app-link button{max-width:100%;min-height:44px;white-space:normal}
+.actions label {display:flex;align-items:center;gap:12px;min-height:44px;cursor:pointer}
+.actions input[type=checkbox] {appearance:auto;display:block;flex:none;width:22px;height:22px;accent-color:#087d75}
+.actions button {white-space:normal;height:auto;overflow-wrap:anywhere}
+
+.setup-progress {display:block;width:100%;height:4px;border:0;border-radius:4px;overflow:hidden;margin-top:10px;accent-color:#087d75}
+.setup-progress::-webkit-progress-bar{background:#84928f38}
+.setup-progress::-webkit-progress-value{background:#087d75}
+.actions button:focus-visible {outline:2px solid currentColor;outline-offset:2px}
+@media(max-width:410px){main{padding:12px} .actions button{min-height:48px;padding-block:10px} .identity{max-width:100%} .identity>*{min-width:0} .bot-flags div{flex-wrap:wrap}}

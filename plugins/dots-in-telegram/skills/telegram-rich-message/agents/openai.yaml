@@ -1,0 +1,4 @@
+interface:
+  display_name: "Telegram Rich Message"
+  short_description: "Create a rich Telegram report with an optional button"
+  default_prompt: "Use $telegram-rich-message to draft a native Telegram report for the selected audience."

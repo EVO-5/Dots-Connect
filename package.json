@@ -1,0 +1,15 @@
+{
+  "name": "dots-in-telegram-setup",
+  "private": true,
+  "version": "0.1.29",
+  "type": "module",
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "build": "node build.mjs",
+    "check:package": "node tests/check-package.mjs",
+    "coverage": "node --experimental-test-coverage --test-coverage-include='**/dist/server/*.js' --test-coverage-exclude='**/dist/server/logo.js' --test-coverage-exclude='**/dist/server/widget.js' --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100 --test tests/*.test.mjs"
+  }
+}

@@ -1,0 +1,72 @@
+// Offline checks for trusted owner snapshots. No host access or posting authority.
+const present = x => typeof x === 'string' && x.trim().length > 0;
+const positive = n => Number.isSafeInteger(n) && n > 0;
+const scope = (a,b) => a.bot===b.bot && a.chat===b.chat && a.topic===b.topic;
+const valid = r => r && present(r.bot) && Number.isSafeInteger(r.chat) && r.chat!==0 &&
+  (r.topic===null || positive(r.topic)) && positive(r.version) &&
+  ['direct','open','monitor'].includes(r.mode) && ['work','local','codex'].includes(r.kind);
+
+export function route(rows,bot,message,defaults) {
+  if(!Array.isArray(rows) || !message || rows.some(r=>!r))return {action:'silent',reason:'no_route'};
+  const source={bot,chat:message.chat_id,topic:message.topic_id};
+  // Only an explicit, bot-bound owner policy permits local discussion without a row.
+  // It grants no external route. Private access requires the paired human.
+  if(defaults && (!present(bot) || defaults.bot!==bot || !Array.isArray(defaults.exclude_chats) ||
+      defaults.exclude_chats.some(id=>!Number.isSafeInteger(id)||id===0) ||
+      defaults.exclude_chats.includes(source.chat)))return {action:'silent',reason:'blocked'};
+  const matches=rows.filter(r=>scope(r,source));
+  if(!matches.length && defaults && message.reply_allowed!==false &&
+      (source.topic===null || positive(source.topic))){
+    const group=defaults.groups==='open' && ['group','supergroup'].includes(message.chat_type) &&
+      Number.isSafeInteger(source.chat) && source.chat<0;
+    const owner=defaults.owner_dm==='open' && message.chat_type==='private' && positive(source.chat) &&
+      message.sender_is_owner===true && message.sender_type==='human' && message.sender_id===source.chat;
+    if(group || owner)return {action:'local',mode:'open'};
+  }
+  if(matches.length!==1 || !valid(matches[0]))return {action:'silent',reason:'no_route'};
+  const r=matches[0];
+  if(r.mode==='monitor' || message.reply_allowed===false)return {action:'silent',reason:'blocked'};
+  if(r.kind==='local')return {action:'local',mode:r.mode};
+  const proof=r.proof;
+  if(!present(r.target) || !proof || proof.origin!=='receiver' || proof.target!==r.target ||
+      proof.version!==r.version || !scope(proof,r) ||
+      !['find','read','start','returned','draftOnly'].every(k=>proof[k]===true) ||
+      (r.kind==='codex' && !present(r.approvedTask)))
+    return {action:r.kind==='work' && r.fallback==='local'?'local':'owner',mode:r.mode,reason:'executor_unavailable'};
+  return {action:'request_draft',approvedTask:r.approvedTask,kind:r.kind,target:r.target,version:r.version,mode:r.mode};
+}
+
+// Compare observed evidence, never metadata supplied by the responder itself.
+export function reviewReturn(rows,ticket,host,opened,now) {
+  if(!ticket || !host || !opened || ![now,ticket.until,opened.lease_until,opened.expires].every(Number.isFinite) ||
+      !present(ticket.id) || host.ticket!==ticket.id || host.target!==ticket.target ||
+      !present(ticket.event) || opened.event!==ticket.event || !positive(ticket.revision) ||
+      ticket.revision!==opened.revision || opened.state!=='processing' || host.ack!==true ||
+      !(now<opened.expires && now<opened.lease_until && now<ticket.until) ||
+      !scope(ticket,opened))return 'stop';
+  const next=route(rows,opened.bot,{chat_id:opened.chat,topic_id:opened.topic,reply_allowed:opened.reply_allowed});
+  if(next.action!=='request_draft'|| next.target!==ticket.target || next.kind!==ticket.kind ||
+      (next.kind==='codex' && next.approvedTask!==ticket.approvedTask) ||
+      next.version!==ticket.version)return 'stop';
+  return next.kind==='codex'?'private_result':'review_draft';
+}
+
+export function nextSetup(s) {
+  if(!s)return 'review_scope';
+  if(s.intent==='handoff')return 'handoff_only';
+  if(s.intent==='help')return 'read_only';
+  if(s.intent==='group')return 'verify_existing_bot';
+  if(s.intent!=='connect' && s.intent!=='add')return 'review_scope';
+  if(s.available!==true)return s.available===false && s.installed===false?'first_install':'check_availability';
+  if(s.exact!==true)return 'resolve_identity';
+  if(s.site===false && s.secret===false && s.connected===false && s.subscribed===false && s.tasks===0)return 'prepare_relay';
+  if(s.site!==true)return 'reconcile';
+  if(s.connected!==true)return 'check_mcp';
+  if(s.tasks===1 && s.subscribed===true)return 'verify_existing_task';
+  if(s.tasks!==0 || s.subscribed!==false)return 'reconcile';
+  if(s.ready!==true)return 'check_storage_and_access';
+  if(s.secret===false)return 'add_secret';
+  if(s.secret!==true || s.active!==true)return 'check_saved_settings';
+  if(s.paired!==true)return 'verify_and_pair';
+  return s.skills===true?'request_work_approval':'check_skills';
+}

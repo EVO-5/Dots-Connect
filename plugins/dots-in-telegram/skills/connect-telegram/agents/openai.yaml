@@ -1,0 +1,4 @@
+interface:
+  display_name: "Connect Telegram"
+  short_description: "Connect a bot, check group visibility or its Work task"
+  default_prompt: "Use $connect-telegram to guide Setup in my language. Reuse my Relay or prepare its Site and MCP connection before the token step."

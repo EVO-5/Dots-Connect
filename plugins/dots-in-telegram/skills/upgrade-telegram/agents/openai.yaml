@@ -1,0 +1,6 @@
+interface:
+  display_name: "Upgrade Telegram"
+  short_description: "Prepare a handoff or review one requested change"
+  default_prompt: "Use $upgrade-telegram to prepare a private handoff only. Preserve the bot, tasks and subscriptions."
+policy:
+  allow_implicit_invocation: true

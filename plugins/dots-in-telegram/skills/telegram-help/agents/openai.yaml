@@ -1,0 +1,6 @@
+interface:
+  display_name: "Telegram Help"
+  short_description: "Check a bot, task or delivery without changing it"
+  default_prompt: "Use $telegram-help to find this bot’s Work and explain the last confirmed delivery stage. Read only."
+policy:
+  allow_implicit_invocation: true

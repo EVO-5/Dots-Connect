@@ -1,0 +1,4 @@
+interface:
+  display_name: "Telegram Send Message"
+  short_description: "Post or reply in a Telegram chat or topic"
+  default_prompt: "Use $telegram-send-message to post approved information to the selected Telegram chat or topic."

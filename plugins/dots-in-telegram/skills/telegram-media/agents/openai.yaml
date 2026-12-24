@@ -1,0 +1,4 @@
+interface:
+  display_name: "Telegram Media"
+  short_description: "Check and send a single approved Telegram file"
+  default_prompt: "Use $telegram-media for the selected bot and verify the upload limit and destination first."
