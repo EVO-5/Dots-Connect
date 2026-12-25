@@ -10,6 +10,7 @@ export const untilClosed=253402300799999;
 export function retentionGroups(env){
   const value=env.TELEGRAM_INBOX_GROUPS;
   if(value==null)return null;
+  if(value==='none')return [];
   const ids=value.split(',').map(x=>x.trim());
   return ids.every(x=>/^-[1-9]\d*$/.test(x) && Number.isSafeInteger(Number(x)))?ids.map(Number):[];
 }

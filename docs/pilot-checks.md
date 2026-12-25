@@ -4,15 +4,31 @@ Start from the [reviewed revision](../README.md#build) with an isolated test bot
 
 ## Isolated source test
 
-Build locally using the [English](../README.md#build) or [Ukrainian](../README.uk.md#build) guide. Check the archive digest, file manifest and generated Setup digest. Verify Dots Connect 0.1.1 (dots-connect), its Connect Telegram entry point, Relay 0.1.29 and schema 4 separately. A published source archive cannot be imported as Setup. Leave existing installations untouched.
+Build locally using the [English](../README.md#build) or [Ukrainian](../README.uk.md#build) guide. Check the archive digest, file manifest and generated Setup digest. Verify Dots Connect 0.2.0-dev.3 (dots-connect), its Connect Telegram entry point, Relay 0.1.33 and schema 4 separately. A published source archive cannot be imported as Setup. Leave existing installations untouched.
 
-1. Use an isolated account, a disposable bot without a webhook, a fresh Relay with empty D1 and one consenting test group. Limit group intake to that group's numeric ID with `TELEGRAM_INBOX_GROUPS`. Use synthetic data only.
-2. Import Dots-Connect-Setup-v0.1.1.zip on Web where available. Stop on a duplicate or replacement prompt and preserve the existing plugin. Test **Setup** and **Connect Telegram** separately. Confirm the bot identity, verify the inline controls and keep owner access authenticated. Cancel and stop if a different webhook exists. Test Cancel and Resume without creating duplicate resources.
-3. Pair the test owner privately. Check **Scheduled** and the Relay subscription. Only if both are absent, approve one Work task for `telegram.message.received` with `channel=inbox`. For this pilot use **Customize** for direct requests only. Disable reactions, notes, external tools, independent posts and delegation in the saved instructions. Verify those rules on the task. They do not revoke tool access.
-4. On a physical iPhone, resume in the same account. Verify the same Site, bot, Secret and listener. Record direct iOS import separately. With permission, try one fresh owner DM and one direct question in the approved topic. Require a distinct run, an open and a single Telegram-confirmed reply to each original message. Record latency.
-5. Test redelivery and an excluded group with synthetic fixtures. Expect no duplicate dispatch or send, and no stored event or callback for that group. Never replay a real send. Repeat independently with the same ZIP and checksum in a second isolated setup without sharing credentials.
+1. Use one isolated account, disposable bot and empty D1. Before deployment set TELEGRAM_INBOX_GROUPS=none. This build pauses on a missing or different value. No group participation.
+2. Import Dots-Connect-Setup-v0.2.0-dev.3.zip on Web once. Test **Setup** and **Connect Telegram** separately in that original Work. Verify bot and webhook only in the widget. Block on missing controls. Preserve every pending update. Cancel foreign destinations unless separately authorized.
+3. Pair privately within 300 seconds. Verify ownerDmOnly and both inventories. Reuse one exact authorized match. Stop on unknown, pending or duplicate. Only if both absent choose **Customize** → paired owner DM only → **Connect Work** → native approval. Check original Work, event telegram.message.received, channel=inbox, enabled task, rules and subscription.
+4. Test Web and physical iPhone separately. Record iOS import separately. With permission send one fresh private Reply OK. Require a correlated Scheduled run in the original Work, openMessage and exactly one Telegram-accepted OK quoting that message. Relay evidence alone remains unverified.
+5. Use offline fixtures only for exclusions, drift, denial, replacement and redelivery. Never replay a real send.
 
 Record PASS, FAIL or NOT RUN per step with UTC time, device, client version, ZIP digest and redacted evidence. Keep private details out of public reports. Follow the [security policy](../SECURITY.md) for sensitive reports.
 
+
+## Repeat the offline checks
+
+Use Node 24 and the source build above, then run `npm test` and `npm run coverage`. For the optional browser rehearsal install Python Playwright and set CHROMIUM_PATH to a local Chromium. Point ONBOARDING_EVIDENCE to an empty directory outside the checkout. Run:
+
+```sh
+mkdir -p "$ONBOARDING_EVIDENCE"
+node --test tests/setup-paths.test.mjs
+python3 tests/owner-smoke.py
+python3 tests/pilot-widget.py
+for width in 320 390 1280; do python3 tests/widget-smoke.py "$width"; done
+```
+
+owner-smoke.py exercises the separate general-mode Site fallback, including POST → 303 → GET. pilot-widget.py exercises WF-1 widget approval against the actual local entry with a synthetic host. The browser renders the built Relay and widget using intercepted requests. Frames hide synthetic pairing codes and IDs. Timing runs from action to visible selector, excluding the screenshot. The separate stale tab checks rejection. Its extra click is outside the primary route. The external host, Telegram and Scheduled are simulated. The event subscription, challenge, owner pairing, open and send handlers execute locally. No physical taps or native approvals are measured here.
+
+The graph starts with a verified ZIP on Web, uses the widget and Open Relay to pair, assumes available direct settings and automatic read-back, and counts each control, text entry, explicit return and mandatory Work approval separately. Extra native confirmations, focus taps and menus depend on the client. A graph terminal is an acceptance requirement. Verify it independently with an actual new Scheduled run. Record physical taps, typing and paste, app switches and waits separately. Never record a credential or pairing command.
 
 [Documentation index](README.md) · [Project home](../README.md)

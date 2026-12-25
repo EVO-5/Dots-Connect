@@ -92,12 +92,16 @@ function ownerDM(s,{chat,body,type}) {
   return actor?.is_bot===false && actor.id===owner;
 }
 
-export async function receive(env,update) {
+export async function receive(env,update,inspect) {
   const start=Date.now(), ctx=classify(update);
   if (!ctx?.allowed) return 204;
   const {m,chat,type,message}=ctx;
   const s=await state(env), w=active(s);
   if (!s.connected || !s.owner || !s.telegramOwner || (chat.type==='private' && !ownerDM(s,ctx))) return 204;
+  if(inspect){
+    if(chat.type!=='private')return 204;
+    await inspect(env,s.owner,s);
+  }
   if(!allowedChat(env,chat.id)){
     if(type==='my_chat_member' && ['left','kicked'].includes(ctx.body.new_chat_member?.status))
       await revokeChat(env,s,chat.id,'');

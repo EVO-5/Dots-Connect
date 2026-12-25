@@ -2,6 +2,10 @@
 
 Use separate rows per build, UTC, role, surface and case. Record expected, observed, run or receipt reference, result (pass, fail, blocked, unknown) and next action. No credentials, messages or raw IDs. Empty evidence is unknown. Local checks do not pass a live row.
 
+**WF-1 only** — Original private Work. Widget-only bot and webhook approval. Keep every pending update. Set TELEGRAM_INBOX_GROUPS=none before deployment. After pairing choose Customize → owner DM only → Connect Work if both sides are absent. Require native approval, the original Work binding, one matching run, one open and one accepted OK quoting the fresh private Reply OK. Skip all group and general-mode trials below. Verify Web and iOS independently.
+
+## Separate general-mode regression checklist
+
 | Surface | Action and proof required |
 |---|---|
 | Web, then iOS independently | Check plugin availability. Open Setup and separately say “Connect Telegram”. Verify card, fallback, saved Secret, Cancel, resume, one task and no duplicate. |

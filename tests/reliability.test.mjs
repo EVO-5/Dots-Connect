@@ -182,3 +182,35 @@ test('an accepted event stays deduplicated after diagnostic eviction and lease e
   await incoming(26000);
   assert.equal(events.length,n+6);
 });
+
+test('WF-1 incomplete types block subscription and two concurrent requests commit once',async()=>{
+  const {setMock}=await import('./fixture.mjs');
+  const {groupUpdates}=await import('../plugins/dots-connect/relay/dist/server/schema.js');
+  await save(env,await state(env),{work:null});
+  const prior=globalThis.fetch;
+  const request=async()=>{
+    const params={name:'telegram.message.received',arguments:{channel:'inbox'},
+      delivery:{mode:'webhook',url:work.url,secret:work.secret}};
+    const reply=await worker.fetch(new Request(env.SITE_ORIGIN+'/mcp',{method:'POST',headers:auth,
+      body:JSON.stringify({jsonrpc:'2.0',id:1,method:'events/subscribe',params})}),env);
+    const {result,error}=await reply.json();
+    return result??error;
+  };
+  let count=0,release;
+  const both=new Promise(r=>{release=r});
+  try{
+    setMock({allowed:['message']});
+    assert.match((await request()).message,/Partial webhook/);
+    assert(!(await state(env)).work);
+    setMock({allowed:groupUpdates});
+    globalThis.fetch=async(url,req)=>{
+      if(url!==work.url)return prior(url,req);
+      if(++count===2)release();
+      await both;
+      return Response.json({challenge:JSON.parse(req.body).challenge});
+    };
+    const responses=await Promise.all([request(),request()]);
+    assert.equal(responses.filter(r=>r.id).length,1);
+    assert.equal((await state(env)).work.id,responses.find(r=>r.id).id);
+  }finally{globalThis.fetch=prior;setMock({allowed:groupUpdates})}
+});

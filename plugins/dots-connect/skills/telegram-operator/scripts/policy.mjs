@@ -59,14 +59,51 @@ export function nextSetup(s) {
   if(s.intent!=='connect' && s.intent!=='add')return 'review_scope';
   if(s.available!==true)return s.available===false && s.installed===false?'first_install':'check_availability';
   if(s.exact!==true)return 'resolve_identity';
-  if(s.site===false && s.secret===false && s.connected===false && s.subscribed===false && s.tasks===0)return 'prepare_relay';
+  if(s.provisioning || s.conflict || s.tasks>1)return 'reconcile';
+  if(s.site===false && s.secret===false && s.connected===false && s.subscribed===false && s.tasks===0)
+    return s.approved===true?'prepare_relay':s.approved===false?'paused':'request_relay_consent';
   if(s.site!==true)return 'reconcile';
   if(s.connected!==true)return 'check_mcp';
   if(s.tasks===1 && s.subscribed===true)return 'verify_existing_task';
   if(s.tasks!==0 || s.subscribed!==false)return 'reconcile';
   if(s.ready!==true)return 'check_storage_and_access';
+  if((s.saved && s.active!==true) || s.applying)return 'check_saved_settings';
   if(s.secret===false)return 'add_secret';
   if(s.secret!==true || s.active!==true)return 'check_saved_settings';
   if(s.paired!==true)return 'verify_and_pair';
+  if(s.workRequested)return 'reconcile';
   return s.skills===true?'request_work_approval':'check_skills';
+}
+
+// WF-1: read-only decisions from independently verified observations. No host API.
+// A new native approval is never inferred from a prior task or a Relay callback.
+export function workFirst(s) {
+  if(!present(s?.original) || s.work!==s.original || s.privateWork!==true)return 'explain_only';
+  if(s.plugin!=='dots-connect@0.2.0-dev.3')return 'check_availability';
+  if(s.permissions!==true || s.inventoryKnown!==true || s.conflict!==false ||
+      s.pending!==false || s.tasks!==0 && s.tasks!==1 ||
+    s.subscription!==(s.tasks===1))return 'reconcile';
+  // Absence is positive evidence from a current snapshot of both inventories.
+  if(s.inventoryFresh!==true || s.originalTarget!==s.original)return 'reconcile';
+  const exists=s.tasks===1;
+  if([s.match,s.active,s.challenge,s.nativeApproved,s.enabled].some(v=>v!==exists))return 'reconcile';
+  if(s.site==='absent'){
+    if(s.bound!==false || s.tasks || s.secret!=='absent' || s.webhook!=='absent' ||
+       s.paired!==false ||
+       s.identity!==false || s.operator===true || s.mcp!==false || s.storage!==false || s.https!==false)return 'reconcile';
+    return s.consent===true?'prepare_private_relay':'ask_or_stop';
+  }
+  if(s.bound!==true)return 'reconcile';
+  if(s.site!=='verified' || s.storage!==true || s.mcp!==true || s.isolated!==true)return 'check_private_site';
+  if(s.consent!==true)return 'ask_or_stop';
+  if(s.https!==true)return 'check_ingress';
+  if(s.secret!=='active')return s.secret==='absent' && !s.tasks?'secret_settings':'check_saved_settings';
+  if(s.identity!==true || s.ownerDmOnly!==true)return 'check_identity_and_scope';
+  if(s.webhook!=='complete')return 'review_webhook';
+  if(s.paired!==true)return 'check_pairing';
+  if(s.operator!==true || s.customized!==true)return 'review_owner_dm';
+  if(!s.tasks)return 'request_native_approval';
+  const id=s.privateTestId;
+  return s.exactOk===true && s.originalReply===true && s.noUnknownSend===true && present(id) && s.fresh===true && [s.runs,s.opens,s.accepted].every(
+    a=>Array.isArray(a) && a.length===1 && a[0]===id)?'verified':'await_evidence';
 }

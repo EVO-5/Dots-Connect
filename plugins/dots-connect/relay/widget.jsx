@@ -6,7 +6,7 @@ import icon from './dots-icon.png';
 import './widget.css';
 import {language,translator,progress,testLabel} from './i18n.js';
 
-const app = new App({name:'Dots Connect',version:'0.1.29'});
+const app = new App({name:'Dots Connect',version:'0.1.33'});
 const botFather = 'https://t.me/BotFather';
 const prompts = {
   open: [0,'Open Relay',''],
@@ -36,21 +36,37 @@ function Card() {
   const [note,notify] = useState('');
   const [checkDeployment,offerCheck] = useState(false);
   const [consent,confirm]=useState(null);
+  const [reviewed,review]=useState(null);
   const foreground=useRef(null);
   const active=useRef(false);
+  const leaving=useRef('');
+  const pendingReturn=useRef(false);
+  const generation=useRef(0);
   function show(r) {
+    generation.current++;
     if (!Object.hasOwn(prompts,r?.structuredContent?.step)) { set({step:'blocked'});return; }
     confirm(null);
-    offerCheck(false);
+    offerCheck(r.structuredContent.step==='token' && !!r._meta?.checkDeployment);
     set({...r.structuredContent,...r._meta});
   }
   useEffect(() => {
     const theme = ctx => { if (ctx?.locale) setLang(language(ctx.locale)); if (ctx?.theme) document.documentElement.dataset.theme = ctx.theme; };
     app.onhostcontextchanged = theme;
     app.ontoolresult = show;
-    const resume=()=>{if(!document.hidden)foreground.current?.()};
-    document.addEventListener('visibilitychange',resume);
-    addEventListener('pageshow',e=>{if(e.persisted)resume()});
+    let away=document.hidden;
+    const resume=()=>{
+      if(document.hidden||!away)return;
+      away=false;
+      const source=leaving.current;
+      leaving.current='';
+      if(source==='botfather')return;
+      if(source==='settings' && active.current)pendingReturn.current=true;
+      else foreground.current?.();
+    };
+    addEventListener('blur',()=>{away=true});
+    addEventListener('focus',resume);
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)away=true;else resume()});
+    addEventListener('pageshow',e=>{if(e.persisted){away=true;resume()}});
     app.connect().then(() => theme(app.getHostContext())).catch(() => set({step:'blocked',message:'Use the instructions in chat.'}));
   },[]);
   async function run(fn) {
@@ -59,12 +75,26 @@ function Card() {
     lock(true); notify('');
     try { await fn(); }
     catch { notify('Return to this Relay in ChatGPT and select Connect Telegram. Check the current step before retrying.'); }
-    finally { active.current=false; lock(false); }
+    finally {
+      active.current=false;
+      lock(false);
+      if(pendingReturn.current){
+        pendingReturn.current=false;
+        foreground.current?.();
+      }
+    }
   }
   function open(url) {
     return run(async () => {
       if (url !== botFather && !(url === data.settingsUrl && new URL(url).origin === 'https://chatgpt.com')) throw Error();
-      if ((await app.openLink({url})).isError) throw Error();
+      leaving.current=url===botFather?'botfather':'settings';
+      try {
+        if ((await app.openLink({url})).isError) throw Error();
+      } catch {
+        leaving.current='';
+        pendingReturn.current=false;
+        throw Error();
+      }
     });
   }
   async function follow(text) {
@@ -73,9 +103,11 @@ function Card() {
   }
   function action(name) {
     return run(async () => {
+      const start=generation.current;
       const r = await app.callServerTool(name === 'refresh'
-        ? {name:'bridge_owner_card',arguments:{view:'onboarding'}}
-        : {name:'bridge_owner_step',arguments:{action:name,revision:data.revision}});
+        ? {name:'bridge_owner_card',arguments:{view:'onboarding',...(checkDeployment?{check_deployment:true}:{})}}
+        : {name:'bridge_owner_step',arguments:{action:name,revision:name.endsWith('_fresh')?data.freshRevision:data.revision}});
+      if(start!==generation.current)return;
       show(r);
       if (name==='refresh' && step==='token' && r.structuredContent?.nextAction==='check_site_secret_and_deployment')
         offerCheck(true);
@@ -102,12 +134,13 @@ function Card() {
   }
   const [n,title,description] = prompts[step];
   const webhookLabel={connect:'Connect webhook',keep:'Keep webhook',replace:'Replace webhook'}[step];
+  const drop=!!data.freshRevision && consent===data.freshRevision;
   const button = (label,handler,secondary=false) =>
     <Button size="lg" disabled={busy} variant={secondary?'outline':'solid'} color={secondary?'secondary':step==='replace'?'danger':'primary'} onClick={handler}>{t(label)}</Button>;
   return <main aria-busy={busy}>
     <header><img src={icon} alt="" width="32" height="32" style={{borderRadius:8}}/><b>Dots Connect</b>{n>0 && <small>{progress(n,t)}</small>}</header>
     {n>0 && <progress className="setup-progress" max="6" value={n} aria-label={progress(n,t)}/>}
-    <h2 aria-live="polite" data-tone={step==='subscribed' && data.privateTest==='confirmed'?'good':step==='blocked'||data.rejected?'bad':step==='cancelled'?'idle':'wait'}>{t(checkDeployment?'Check saved settings':step==='subscribed'?testLabel(data.privateTest):title)}</h2>
+    <h2 aria-live="polite" data-tone={step==='blocked'||data.rejected?'bad':step==='cancelled'?'idle':'wait'}>{t(checkDeployment?'Check saved settings':step==='subscribed'?testLabel(data.privateTest):title)}</h2>
     {username && <div className="identity"><img src={data.avatar || icon} alt="" width="40" height="40" style={{borderRadius:data.avatar?"50%":9,objectFit:"cover"}}/><strong dir="auto">{displayName}</strong> @{username}</div>}
     {data.intended && <p>Intended bot · @{data.intended}</p>}
     {username && ['verify','subscribed'].includes(step) && <div className="bot-flags">
@@ -118,24 +151,30 @@ function Card() {
         <div>{t('Private messages')} <b data-tone={data.privateMessages?'good':'wait'}>{t(data.privateMessages?'Owner only':'Off')}</b></div>
       </>}
     </div>}
+    {busy && <p role="status">{t('Checking this Relay…')}</p>}
     {data.message && <p role="alert">{t(data.message)}</p>}
     {checkDeployment ? <p>{t('Apply saved settings only if this Site shows pending changes. If prompted, use Publish in ChatGPT. Otherwise wait and check again. Do not paste the token again.')}</p> :
-      (!['blocked','waiting'].includes(step) || !data.message) && <p>{t(step==='subscribed' && data.privateTest==='waiting'?'Send “Reply OK” privately to this bot from your paired account. Check the result here within an hour and verify the run in Scheduled.':description)}</p>}
+      (!['blocked','waiting'].includes(step) || !data.message) && <p>{t(data.ownerDmOnly && step==='work'?'Paired owner DM only. Groups are excluded. Review this scope before approval.':step==='subscribed' && data.privateTest==='waiting'?'Send “Reply OK” privately to this bot from your paired account. Check the result here within an hour and verify the run in Scheduled.':description)}</p>}
     {['access','connect','keep','replace'].includes(step) && data.relayHost && <p>{t('This Relay')} · <b>{data.relayHost}</b></p>}
-    {['verify','connect','keep','replace'].includes(step) && <p>{t('Work receives visible group events and owner DMs with sender IDs and attachment metadata. Setup commands stay private.')}</p>}
-    {step==='token' && <><code>TELEGRAM_BOT_TOKEN</code>
-      {button('Copy key name',()=>run(async()=>{await navigator.clipboard.writeText('TELEGRAM_BOT_TOKEN');notify('Copied')}),true)}
-      {!checkDeployment && <p>{data.rejected?t('Telegram rejected the token. Check the saved Secret.'):t('Choose Secret. Paste the token there. Never paste it in chat.')}</p>}</>}
+    {['verify','connect','keep','replace'].includes(step) && <p>{t(data.ownerDmOnly?'Only paired owner DMs are in scope. Groups excluded.':'Work receives visible group events and owner DMs with sender IDs and attachment metadata. Setup commands stay private.')}</p>}
+    {step==='token' && !checkDeployment && <><code>TELEGRAM_BOT_TOKEN</code>
+      <p>{data.rejected?t('Telegram rejected the token. Check the saved Secret.'):t('Type the key name. Paste the token only as a Secret, never in chat.')}</p>
+      <details><summary>{t('What can the bot see?')}</summary>
+        {t('Group Privacy limits which group messages Telegram forwards. Keep it on to start. Optional Bot-to-Bot allows some exchanges with other bots. Work decides when to reply.')}
+      </details></>}
+    {webhookLabel && <p>{t('Pending updates')} · {data.telegram?.webhook?.pending_update_count??t('Unknown')}. {!drop && t('No reset. Telegram can deliver pending updates to this Relay.')}</p>}
+    {webhookLabel && data.freshRevision && <label><input type="checkbox" checked={drop} disabled={busy}
+      onChange={e=>confirm(e.target.checked?data.freshRevision:null)}/> {t('Fresh start for this bot only. Permanently discard all updates still queued at Telegram when it switches, including new arrivals. Cannot undo.')}</label>}
     {step==='replace' && <p>{t('Current destination')} · <b>{data.previous}</b></p>}
     <div className="actions">
       {step==='prepare' && button('Resume setup',()=>request('Verify the current Site audience, deployment, storage and access. Get approval before changing access.'))}
       {step==='choose' && button(data.reviewChanged&&!data.mismatch?'Discard review and verify this bot':'Choose another bot',()=>action('choose'))}
       {step==='cancelled' && settingsUrl && button('Open Site settings',()=>open(settingsUrl),true)}
       {step==='token' && <>
-        {settingsUrl ? button('Open Site settings',()=>open(settingsUrl),true) : button('Open Relay',openRelay,true)}
+        {settingsUrl ? button('Open Site settings',()=>open(settingsUrl),checkDeployment) : button('Open Relay',openRelay,checkDeployment)}
         {!checkDeployment && button('Open BotFather',()=>open(botFather),true)}
-        {checkDeployment && button('Apply saved settings',()=>request('Check Secret metadata only. If Publish is required, hand off to the owner for native approval of this exact reviewed build. Otherwise wait. Recheck bridge_status and the verified handle. Preserve access and webhook.'))}
-        {button(checkDeployment?'Refresh status':'Check saved settings',()=>action('refresh'),checkDeployment)}
+        {checkDeployment && button('Check deployment',()=>request('Check Secret metadata only. Apply pending settings on the exact approved version once if authorized. Otherwise respect native Publish approval. Recheck bridge_status and the verified handle. Preserve access and webhook.'))}
+        {button(checkDeployment?'Refresh status':'Check saved settings',()=>action('refresh'),true)}
       </>}
       {step==='access' && <>
         {button('Check Site access',()=>run(()=>follow('Connect Telegram. Check bridge_status and the existing Site audience for @'+username+'. At Access, ask for approval only if public access is needed. If already public, check reachability. Keep the webhook unchanged.')))}
@@ -148,23 +187,29 @@ function Card() {
           onClick={()=>action('reset_same_bot')}>Clear data and reconnect</Button>
         {button('Cancel',()=>action('cancel'),true)}
       </>}
-      {step==='verify' && button('Verify bot',()=>action('verify'))}
+      {step==='verify' && (data.webhookReachable===false?button('Check Site access',()=>request('Check this approved Relay’s access and signed probe. Preserve the webhook.')):button('Verify bot',()=>action('verify')))}
       {step==='verify' && data.canChoose && button('Choose another bot',()=>action('choose'),true)}
-      {['connect','keep','replace'].includes(step) && <>{button(webhookLabel,()=>action(step))}{button('Cancel',()=>action('cancel'),true)}</>}
+      {['connect','keep','replace'].includes(step) && <>{button(drop?'Discard pending updates and switch':webhookLabel,()=>action(drop?step+'_fresh':step))}{button('Cancel',()=>action('cancel'),true)}</>}
       {step==='pair' && button('Open Relay',openRelay)}
       {step==='work' && <>
-        {button('Connect Work',()=>request('Review one Telegram Operator Work task for @'+username+' for visible groups and paired-owner DMs. Verify Scheduled and one Operator with Social, Send, Rich and Media guides. Preview open conversation without mentions and 👀 for current and future groups, topics and owner DMs, off for monitoring or exclusions. Read Default Work prompt from Telegram Operator. Never add a second listener. Use the latest base with reviewed Owner rules separately. Limit uploads to 125000 bytes. Require native approval.'))}
-        {button('Customize',()=>request('Show separate group, owner DM and monitoring choices before Work approval.'),true)}
+        {data.ownerDmOnly && reviewed!==data.setup_url+username ?
+          button('Customize',()=>run(async()=>{
+            await follow('Customize for paired owner DM only in this original Work. Exclude every group. Review only. Do not create a task.');
+            review(data.setup_url+username);
+          })) :
+          button('Connect Work',()=>request(data.ownerDmOnly?'Stay in this Work. Review only paired owner DMs for @'+username+'. No groups. Require native approval for this original Work only. Reconcile Scheduled and Relay before and after native approval. Stop on unknown or duplicates. Create only if both absent.':'Review one Telegram Operator Work task for @'+username+' for visible groups and paired-owner DMs. Verify Scheduled and one Operator with Social, Send, Rich and Media guides. Preview open conversation without mentions and 👀 for current and future groups, topics and owner DMs, off for monitoring or exclusions. Read Default Work prompt from Telegram Operator. Check both Scheduled and the Relay subscription before and after approval or errors. Proceed only if both absent and no request pending. Never add a second listener. Use the latest base with reviewed Owner rules separately. Limit uploads to 125000 bytes. Require native approval.'))}
+        {!data.ownerDmOnly && button('Customize',()=>request('Show separate group, owner DM and monitoring choices before Work approval.'),true)}
         {button('Not now',()=>notify('Work remains pending. Your Telegram connection is preserved.'),true)}
       </>}
       {['blocked','cancelled','pair'].includes(step) && button(step==='pair'?'Check delivery':'Refresh',()=>action('refresh'),step!=='blocked')}
-      {step==='subscribed' && button('Prepare Work handoff',()=>request('Use Upgrade Telegram. Check unresolved work and uncertain sends first. Draft a private handoff with separate Owner rules for this bot only. Do not change or delete anything.'),true)}
-      {['work','subscribed'].includes(step) && button('Check Work status',()=>request('Reconcile this Relay with Scheduled. Report subscription, enabled task and actual run separately. Never create on a status check.'),true)}
+      {step==='subscribed' && <details><summary>{t('Scheduled → this task → Edit task → Instructions')}</summary>
+        {button('Prepare Work handoff',()=>request('Use Upgrade Telegram. Check unresolved work and uncertain sends first. Draft a private handoff with separate Owner rules for this bot only. Do not change or delete anything.'),true)}</details>}
+      {['work','subscribed'].includes(step) && button('Check Work status',()=>request('Reconcile this Relay with Scheduled. Report subscription, enabled task and actual run separately. Never create on a status check.'),step!=='subscribed')}
     </div>
     {note && <p role="alert">{t(note)}</p>}
     <aside>
-      {checkDeployment && <p>Or do it yourself · Check this Site’s active deployment. Keep the saved Secret.</p>}
-      {step==='token' && !checkDeployment && <p>{t('Or do it yourself')} · {t('Sites → this bot’s Relay → More actions → Settings')} → {t('Environment variables')} → {t('Add variable')} → Secret → {t('Save changes')}. {t('Already saved? Ask ChatGPT to check the deployment. Share changes access.')}</p>}
+      {checkDeployment && <p>{t('Or do it yourself')} · {t('Sites → this bot’s Relay → More actions → Settings')}</p>}
+      {step==='token' && !checkDeployment && <p>{t('Or do it yourself')} · {t('Sites → this bot’s Relay → More actions → Settings')} → {t('Environment variables')} → {t('Add variable')} → Secret → Done → {t('Save changes')}. {t('Already saved? Ask ChatGPT to check the deployment. Share changes access.')}</p>}
       {step==='access' && <p>{t('Your previous webhook is unchanged.')}</p>}
       {step==='recover' && <p>{t('Blocked without the widget')} · {t('Clear data and reconnect')}</p>}
       {data.siteApproval && button('Open Relay',openRelay,true)}

@@ -126,8 +126,8 @@ export function page(view,data={},header='en') {
   const identity = v => `<div class="panel account"><span class="icon">${icon('bot')}</span><div><strong><bdi>${safe(v.name)}</bdi></strong><small>@${safe(v.username)}</small></div></div>`;
   const external=(url,label)=>'<a href="'+safe(url)+'" target="_blank" rel="noopener noreferrer">'+safe(label)+'</a>';
   const paths = v => '<details open><summary>'+tr('I have a token')+'</summary>'+
-    '<p>'+tr('Sites → this bot’s Relay → More actions → Settings')+' → '+tr('Environment variables')+' → '+tr('Add variable')+' → <b>Secret</b></p>'+
-    '<p>'+tr('Choose Secret. Paste the token there. Never paste it in chat.')+' '+tr('Save changes')+'.</p>'+
+    '<p>'+tr('Sites → this bot’s Relay → More actions → Settings')+' → '+tr('Environment variables')+' → '+tr('Add variable')+' → <b>Secret</b> → Done → '+tr('Save changes')+'</p>'+
+    '<p>'+tr('Type the key name. Paste the token only as a Secret, never in chat.')+'</p>'+
     (v.settingsUrl?external(v.settingsUrl,tr('Open Site settings')):'')+'</details>'+
     details(tr('I need a token'),'<p>'+tr('Choose your bot in BotFather and copy its API token. For a new bot, use /newbot.')+'</p>'+
       external('https://core.telegram.org/bots/features#botfather',tr('BotFather guide'))+' · '+external('https://t.me/BotFather',tr('Open BotFather')))+
@@ -135,17 +135,17 @@ export function page(view,data={},header='en') {
       external('https://core.telegram.org/bots/features#bot-to-bot-communication','Bot-to-Bot'));
   const copyScript = `
   const command = document.getElementById('command'), copy = document.getElementById('copy');
-  const expires = Date.now() + Number(command.dataset.remaining);
+  const expires = Date.now() + Number(document.getElementById('proof').dataset.remaining);
   function expire(){
-    command.textContent = ${JSON.stringify(tr('Command expired'))};
-    copy.hidden = true;
+    if(command)command.textContent = ${JSON.stringify(tr('Command expired'))};
+    if(copy)copy.hidden = true;
     document.getElementById('proof').hidden = true;
     document.getElementById('expired').hidden = false;
   }
   setTimeout(expire, Math.max(0,expires-Date.now()));
   addEventListener('pageshow',()=>{if(Date.now()>=expires)expire()});
   addEventListener('visibilitychange',()=>{if(Date.now()>=expires)expire()});
-  copy.addEventListener('click',async()=>{
+  copy?.addEventListener('click',async()=>{
     if(Date.now()>=expires) return expire();
     try{await navigator.clipboard.writeText(command.textContent);copy.textContent=${JSON.stringify(tr('Copied'))}}
     catch{
@@ -163,13 +163,13 @@ export function page(view,data={},header='en') {
       '<h1>'+tr('Is this your account?')+'</h1><p class="notice positive" role="status"><b>@'+safe(v.username)+'</b> · '+tr('Private command received')+'</p>'+
       '<div class="panel sender"><small>'+tr('Sender’s Telegram ID')+'</small><strong>'+safe(person.id)+'</strong>'+
       (person.username?'<bdi>@'+safe(person.username)+'</bdi>':'<small>'+tr('No Telegram username')+'</small>')+'</div>'+
-      '<p class="pair-help">'+tr('Confirm only your own ID. Otherwise discard and restart.')+'</p>'+snippet+
+      '<p class="pair-help">'+tr('Confirm only your own ID. Otherwise discard and restart.')+'</p>'+
       '<form class="actions" method="post" action="/setup"><input type="hidden" name="revision" value="'+safe(v.revision)+'"><button name="action" value="confirm">'+tr('Confirm my ID')+'</button><button class="secondary" name="action" value="discard">'+tr('Discard')+'</button></form>'
       : '<h1>'+tr('Confirm your Telegram ID')+'</h1>'+
         (v.renewed?'<p class="notice" role="status">'+tr('Use the new command below.')+'</p>':v.checked?'<p role="status" class="notice">'+tr('No matching message yet.')+'</p>':'')+
         '<p>'+tr('Send the command privately to the bot, then return to check delivery.')+' <a target="_blank" rel="noopener noreferrer" href="https://t.me/'+safe(v.username)+'">@'+safe(v.username)+'</a></p>'+
         snippet+'<p class="hint">'+tr('Valid for 5 minutes. Never share it in a group. The bot won’t reply.')+'</p>'+submit('delivery',tr('Check delivery'));
-    return '<div id="proof">'+content+'</div><div hidden id="expired"><h1>'+tr('Command expired')+'</h1><p>'+tr('Your previous webhook is unchanged.')+'</p>'+submit('check',tr('New command'))+'</div>';
+    return '<div id="proof" data-remaining="'+v.remaining+'">'+content+'</div><div hidden id="expired"><h1>'+tr('Command expired')+'</h1><p>'+tr('Your previous webhook is unchanged.')+'</p>'+submit('check',tr('New command'))+'</div>';
   }
   const stamp = time => time===untilClosed?tr('Until closed'):time && Number.isFinite(new Date(time).getTime()) ? new Date(time).toISOString().slice(0,19).replace('T',' ')+' UTC' : '—';
   const valueText = value => value===null || value===undefined ? tr('Unknown') :
@@ -296,13 +296,14 @@ export function page(view,data={},header='en') {
   }
   function workPanel(v){
     if(v.fault||v.expanded||!v.username)return '';
-    const test=v.test==='confirmed',pending=v.test==='waiting';
+    const test=v.test==='reply_accepted',pending=v.test==='waiting';
     return '<section id="work"><p class="stage">'+progress(6,tr)+' · @'+safe(v.username)+'</p>'+
       (v.subscribed?'<h2 role="status">'+tr(testLabel(v.test))+'</h2><p>'+
         tr(pending?'Send “Reply OK” privately to this bot from your paired account. Check the result here within an hour and verify the run in Scheduled.':'Check the run in Scheduled. A subscription alone does not prove a run.')+'</p>'+
-        (test?'':'<a class="primary" href="/setup">'+tr('Check test')+'</a>'):
-        '<h2>'+tr('Awaiting approval in ChatGPT')+'</h2><p>'+tr('Copy the request into this Relay’s ChatGPT conversation. Review group and owner DM access there. Approve one Work task only if absent from Scheduled and this Relay.')+'</p>'+
-        '<button type="button" id="handoff" data-bot="'+safe(v.username)+'">'+tr('Copy Work request')+'</button><p role="status" id="result"></p>'+
+        (pending?external('https://t.me/'+v.username,'@'+v.username):'')+
+        (test?'<p>'+tr('Scheduled → this task → Edit task → Instructions')+'</p>':'<a class="primary" href="/setup">'+tr('Check test')+'</a>'):
+        '<h2>'+tr('Awaiting approval in ChatGPT')+'</h2><p>'+(v.ownerDmOnly?'Return to the original Work. Customize → paired owner DM only. Check Scheduled and this Relay first.':tr('Return to the same private Setup in ChatGPT. Select Connect Work. Check Scheduled and this Relay first. Copy only if you cannot resume.'))+'</p>'+
+        details(tr('Copy Work request'),'<button type="button" id="handoff" data-dm="'+v.ownerDmOnly+'" data-bot="'+safe(v.username)+'">'+tr('Copy Work request')+'</button><p role="status" id="result"></p>')+
         '<a href="/setup">'+tr('Check subscription')+'</a>')+'</section>';
   }
   function inboxPanel(b){
@@ -439,7 +440,7 @@ export function page(view,data={},header='en') {
         (pending?'<p role="status">'+tr('Apply saved settings only if this Site shows pending changes. If prompted, use Publish in ChatGPT. Otherwise wait and check again. Do not paste the token again.')+'</p>'+
           '<p>'+tr('Already saved? Ask ChatGPT to check the deployment. Share changes access.')+'</p>'+
           (v.settingsUrl?external(v.settingsUrl,tr('Open Site settings')):'') :
-          '<div class="panel account"><span class="icon">'+icon('lock')+'</span><div><code>TELEGRAM_BOT_TOKEN</code><button class="copy" type="button" id="key">'+tr('Copy key name')+'</button></div></div>'+
+          '<div class="panel account"><span class="icon">'+icon('lock')+'</span><div><code>TELEGRAM_BOT_TOKEN</code><small id="key">'+tr('Keep the token on your clipboard. Type this key.')+'</small></div></div>'+
           paths(v)+'<p>'+tr('Save and return')+'. '+tr('Already saved? Ask ChatGPT to check the deployment. Share changes access.')+'</p>')+
         '<a href="/setup?check=saved" class="primary">'+tr('Check saved settings')+'</a>';
     }
@@ -462,9 +463,11 @@ export function page(view,data={},header='en') {
         '<p><b>@'+safe(v.username)+'</b> → '+tr('This Relay')+'</p>'+
         '<div class="panel">'+(replace?'<div class="row"><small>'+tr('Current')+'</small><bdi>'+safe(v.previous)+'</bdi></div>':'')+
         '<div class="row"><small>'+tr('This Relay')+'</small><strong>'+safe(v.host)+'</strong></div></div>'+
+        '<p>'+tr('Pending updates')+' · '+(v.telegram.webhook.pending_update_count??tr('Unknown'))+'. '+
+          tr('No reset. Telegram can deliver pending updates to this Relay.')+'</p>'+
         (keep?'<p>'+tr('This bot already points here. Its Telegram settings will stay unchanged.')+'</p>':
         '<p class="notice">'+(replace?tr('The previous destination will stop receiving messages.')+' ':'')+tr('Messages received before Work subscribes will not be replayed.')+'</p>')+
-        (keep?'':'<p>'+tr('Work receives visible group events and owner DMs with sender IDs and attachment metadata. Setup commands stay private.')+'</p>')+
+        (v.ownerDmOnly?'<p>Paired owner DM only. Groups excluded.</p>':keep?'':'<p>'+tr('Work receives visible group events and owner DMs with sender IDs and attachment metadata. Setup commands stay private.')+'</p>')+
         submit(v.next,replace?tr('Replace webhook'):keep?tr('Keep webhook'):tr('Connect webhook'),v.revision,replace?'attention':'')+
         submit('cancel',tr('Cancel'),v.revision,'secondary');
     }
@@ -484,28 +487,41 @@ export function page(view,data={},header='en') {
   const stage=n && !data.paused?'<p class="stage">'+progress(n,tr)+'</p>':'';
   const selector=!guest && view!=='cache'?`<form class="locale" method="get" action="/setup"><select name="lang" aria-label="Language">${Object.entries(languages).map(([code,name])=>'<option value="'+code+'"'+(code===lang?' selected':'')+'>'+name+'</option>').join('')}</select><button type="submit">OK</button></form>`:'';
   const resume=['prepare','token','access','bot','hook','startPair','pair','retry'].includes(view) ||
-    (view==='done' && data.username && !data.details && !data.expanded && data.test!=='confirmed' && !data.fault);
+    (view==='done' && data.username && !data.details && !data.expanded && data.test!=='reply_accepted' && !data.fault);
   const nonce=resume ? crypto.randomUUID().replaceAll('-','') : null;
   const script=resume?`
     // Never replay a confirmation POST or fetch in a loop.
-    let left=document.hidden,checking=false;
+    let left=document.hidden,checking=false,guide=false;
+    // Returning from BotFather or help is not a Save. Stay on the key step.
+    document.querySelectorAll('a[target="_blank"]').forEach(link=>link.addEventListener('click',()=>{
+      guide=${JSON.stringify(view==='token')} && link.origin!=='https://chatgpt.com';
+    }));
+    function working(){
+      document.getElementById('checking').hidden=false;
+      document.querySelector('main').setAttribute('aria-busy','true');
+    }
+    document.addEventListener('submit',e=>{
+      if(checking){e.preventDefault();return}
+      checking=true;
+      working();
+    });
     function resume(){
       if(!left || document.hidden || checking)return;
+      left=false;
+      if(guide){guide=false;return}
       checking=true;
+      working();
       location.replace(${JSON.stringify(view==='token'||data.paused?'/setup?check=saved':'/setup')});
     }
     addEventListener('blur',()=>{left=true});
     addEventListener('focus',resume);
     document.addEventListener('visibilitychange',()=>{if(document.hidden)left=true;else resume()});
-    addEventListener('pageshow',e=>{if(e.persisted){left=true;resume()}});
-    const key=document.getElementById('key');
-    if(key) key.onclick=async()=>{
-      try{await navigator.clipboard.writeText(key.previousElementSibling.textContent);key.textContent='Copied'}
-      catch{key.textContent='Select the key name above'}
-    };
+    addEventListener('pageshow',e=>{if(e.persisted){checking=false;left=true;resume()}});
+    if(document.getElementById('inbox') && location.pathname==='/setup')
+      document.getElementById('work')?.scrollIntoView();
     const handoff=document.getElementById('handoff');
     if(handoff)handoff.onclick=async()=>{
-      const request='Connect Telegram. Review Connect Work for @'+handoff.dataset.bot+'. Reuse Scheduled. Never create if either side is active or unknown. Require native approval. Verify Scheduled and one Operator with Social, Send, Rich and Media guides. Preview open conversation and 👀 for current and future groups, topics and owner DMs before approval.';
+      const request='Connect Telegram. Review Connect Work for @'+handoff.dataset.bot+' on '+location.origin+'. Reuse this exact Relay and Scheduled task. Never create if either side is active or unknown. Require native approval. Verify Scheduled and one Operator with Social, Send, Rich and Media guides. '+(handoff.dataset.dm==='true'?'Original Work only. Customize for paired owner DM only. Exclude all groups.':'Preview open conversation and 👀 for current and future groups, topics and owner DMs before approval.');
       const result=document.getElementById('result');
       try{await navigator.clipboard.writeText(request);result.textContent=${JSON.stringify(tr('Copied'))}}
       catch{result.textContent=request}
@@ -513,7 +529,7 @@ export function page(view,data={},header='en') {
   `+(view==='pair' && data.command?copyScript:''):'';
   const html=`<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow,nosnippet,max-image-preview:none"><link rel="icon" type="image/png" href="/dots.png"><title>${tr("Connect Telegram")} · Dots Connect</title><style>${css}</style></head>
   <body><main class="${view==='done'?'board overview':''}"><header><div class="brand">${dots(36)}Dots Connect</div><span>${tr(view==='done'?'Overview':view==='cache'?'Temporary data':'Bot setup')}</span></header>
-  ${view==='done'?screen(view,data):'<section class="'+(guest?'hero':view==='cache'?'overview':'')+'">'+stage+screen(view,data)+'</section>'}<footer>${icon('lock',15)}${tr('Only the Relay owner can manage this connection.')}</footer>${!guest && view!=='done' && view!=='cache'?'<footer>'+tr('Sites → this bot’s Relay → More actions → Settings')+'</footer>':''}${selector}</main>${nonce?'<script nonce="'+nonce+'">'+script+'</script>':''}</body></html>`;
+  ${resume?'<div hidden role="status" id="checking">'+tr('Checking this Relay…')+'</div>':''}${view==='done'?screen(view,data):'<section class="'+(guest?'hero':view==='cache'?'overview':'')+'">'+stage+screen(view,data)+'</section>'}<footer>${icon('lock',15)}${tr('Only the Relay owner can manage this connection.')}</footer>${!guest && view!=='done' && view!=='cache'?'<footer>'+tr('Sites → this bot’s Relay → More actions → Settings')+'</footer>':''}${selector}</main>${nonce?'<script nonce="'+nonce+'">'+script+'</script>':''}</body></html>`;
   return new Response(html,{status:view==='denied'?403:200,headers:{
     'Content-Type':'text/html; charset=utf-8','Cache-Control':'private, no-store','Content-Language':lang,'Vary':'Cookie, Accept-Language','X-Robots-Tag':'noindex, nofollow, nosnippet, max-image-preview:none',
     'Content-Security-Policy':`default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; script-src ${nonce?"'nonce-"+nonce+"'":"'none'"}; form-action 'self'; frame-ancestors 'none'; base-uri 'none'`,

@@ -2,11 +2,11 @@
 
 > For this preview use [a clean installation](quick-start.md). Handoff is read-only. Upgrade and rollback notes describe older pilots and do not authorize a switch.
 
-Show only the current action, its verified target and the expected result. Confirm each step before continuing. If the required surface is absent preserve progress and name the missing control. Return to [Help](../SKILL.md) with the result.
+Show only the current action, its verified target and the expected result. Check the result yourself before continuing. Ask only for missing consent or an action the owner must perform. If the required surface is absent preserve progress and name the missing control. Return to [Help](../SKILL.md) with the result.
 
 ## Setup
 
-Open Plugins → Dots Connect → Setup or say “Connect Telegram” privately. Follow the [current step](../../connect-telegram/references/steps.md). For a second bot use “Add Telegram Bot”. For another group open Telegram → group → Add Members → exact existing handle. Check membership and visibility before changing anything else.
+Open Plugins → Dots Connect → Setup or say “Connect Telegram” privately. On interruption return to the same private Setup. Check status without reinstalling, repasting or resubscribing. Follow the [current step](../../connect-telegram/references/steps.md). For a second bot use “Add Telegram Bot”. For another group open Telegram → group → Add Members → exact existing handle. Check membership and visibility before changing anything else.
 
 ## Inbox
 

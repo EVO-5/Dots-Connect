@@ -6,6 +6,12 @@ const current = (pair, fingerprint) => pair && pair.until > Date.now() && pair.f
 const command = async (env,pair) =>
   '/setup_' + (await derive(env,['owner-pair',pair.id,pair.fingerprint,pair.since])).slice(0,24);
 
+// Prepare a single short-lived challenge in the successful webhook write.
+export function challenge(fingerprint) {
+  const since = Date.now();
+  return {id:crypto.randomUUID(),since,until:since+lifetime,fingerprint};
+}
+
 export async function pairing(env,s,v,action) {
   let pair = s.pair;
   if (action === 'confirm') {
@@ -13,8 +19,7 @@ export async function pairing(env,s,v,action) {
     return save(env,s,{telegramOwner:pair.candidate.id,pair:null});
   }
   if (action === 'discard' || !current(pair,v.fingerprint)) {
-    const since = Date.now();
-    pair = {id:crypto.randomUUID(),since,until:since+lifetime,fingerprint:v.fingerprint};
+    pair = challenge(v.fingerprint);
     s = await save(env,s,{pair});
   }
   return s;

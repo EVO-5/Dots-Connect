@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
 
 const root='plugins/dots-connect';
-const zip='output/Dots-Connect-Setup-v0.1.1.zip';
+const zip='output/Dots-Connect-Setup-v0.2.0-dev.3.zip';
 const first=readFileSync(zip);
 const paths=execFileSync('unzip',['-Z1',zip],{encoding:'utf8'}).trim().split('\n');
 const archivePath=(...parts)=>join(...parts).replaceAll('\\','/');
@@ -60,6 +60,7 @@ const social=readFileSync(join(root,'skills/telegram-social/SKILL.md'),'utf8');
 assert(!social.includes('## Default Work prompt'));
 const operator=readFileSync(join(root,'skills/telegram-operator/SKILL.md'),'utf8');
 const prompt=operator.match(/^> Handle each distinct .*$/m)?.[0];
+assert(prompt?.includes('Reply OK') && prompt.includes('only when replies are allowed'));
 assert(prompt?.includes('125000 bytes') && !prompt.includes('markSeen'));
 assert(prompt?.includes('openMessage') && prompt.includes('revision') && prompt.includes('Telegram Social'));
 assert(readFileSync(join(root,skill),'utf8').includes('../telegram-operator/SKILL.md#default-work-prompt'));
@@ -77,8 +78,8 @@ execFileSync(process.execPath,['tests/check-docs.mjs'],{stdio:'inherit'});
 const readJSON=path=>JSON.parse(readFileSync(path));
 const relay=readJSON(root+'/relay/package.json');
 assert.equal(manifest.name,'dots-connect');
-assert.equal(manifest.version,'0.1.1');
-assert.equal(relay.version,'0.1.29');
+assert.equal(manifest.version,'0.2.0-dev.3');
+assert.equal(relay.version,'0.1.33');
 for(const [dir,name,version] of [['','dots-connect-setup',manifest.version],[root+'/relay/','dots-connect-relay',relay.version]]){
   const lock=readJSON(dir+'package-lock.json');
   for(const pkg of [readJSON(dir+'package.json'),lock,lock.packages['']]){

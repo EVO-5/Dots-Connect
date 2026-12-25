@@ -105,7 +105,7 @@ for (const [action, url] of [
     assert.equal((await post('verify',stamp(await page()))).status,303);
     const again=stamp(await page());
     assert.equal((await post(action,again)).status,303);
-    assert.match(await page(),/Get pairing command/);
+    assert.match(await page(),/\/setup_[a-f0-9]{24}/);
     assert.match(await form(action,again),/connection changed/);
     assert.match(await form('check'),/\/setup_[a-f0-9]{24}/);
     assert.match(await page(),/\/setup_[a-f0-9]{24}/);
@@ -128,7 +128,7 @@ for (const [action, url] of [
     const result = await act(action, again._meta.revision);
     assert.equal(result.structuredContent.step, 'pair');
     assert.equal(result.structuredContent.siteApproval,undefined);
-    assert.match(await page(), /Get pairing command/);
+    assert.match(await page(), /\/setup_[a-f0-9]{24}/);
     assert.equal(writes, action === 'keep' ? 0 : 1);
   });
 }
@@ -721,7 +721,7 @@ test('signed-in Site without a widget · preflight, saved vs live, approval, fir
   globalThis.fetch=async(url,req)=>url===current.url?new Response(null,{status:204}):prior(url,req);
   assert.match(await page('/setup?lang=uk'),/Підписку створено \/ очікуємо тест/);
   await incoming(3001,{text:'Reply OK'});
-  await incoming(3002,{...direct,text:'another message'});
+  await incoming(3002,{...direct,text:'Hello'});
   assert.deepEqual(await call('getPendingMessages'),{pending:[]});
   assert.equal((await call('bridge_status',{})).privateTest,'waiting');
   await incoming(3003,{...direct,text:'Reply OK'});
@@ -731,7 +731,7 @@ test('signed-in Site without a widget · preflight, saved vs live, approval, fir
   assert.equal(revision,1);
   assert.match(await page(),/Test opened · reply unconfirmed/);
   assert.equal(messages.length,before);
-  assert.equal((await send({...options(event_id),revision})).sent,true);
+  assert.equal((await send({...options(event_id),text:'OK',reply_parameters:{message_id:123},revision})).sent,true);
   assert.match(await page(),/Telegram accepted the test reply/);
   assert.equal((await call('bridge_status',{})).workStatus.run,'unknown');
   assert.equal(messages.length,before+1);
@@ -740,4 +740,111 @@ test('signed-in Site without a widget · preflight, saved vs live, approval, fir
     assert.equal((await call('bridge_status',{})).privateTest,'unknown');
     assert.match(await page(),/Test status unavailable/);
   } finally {DB.fault=null}
+});
+
+for(const [action,destination] of [['connect',''],['replace',old]]){
+  test('widget · '+action+' discards only by separate fresh consent on the reviewed pending snapshot',async()=>{
+    hook=destination;
+    let pending=3;
+    inspectHook=()=>ok({url:hook,allowed_updates:groupUpdates,pending_update_count:pending});
+    const review=await act('verify',(await card())._meta.revision);
+    assert.equal(review.structuredContent.telegram.webhook.pending_update_count,3);
+    const fresh=review._meta.freshRevision;
+    assert(fresh && fresh!==review._meta.revision);
+    assert(!JSON.stringify(review.structuredContent).includes(fresh));
+    const drop=action+'_fresh';
+    assert((await act(drop,review._meta.revision)).isError);
+    assert((await act(action,fresh)).isError);
+    assert((await act(action==='connect'?'replace_fresh':'connect_fresh',fresh)).isError);
+    pending=4;
+    assert((await act(drop,fresh)).isError);
+    assert.equal(writes,0);
+    const prior=globalThis.fetch;
+    globalThis.fetch=async (url,req)=>{
+      if(!url.endsWith('/setWebhook'))return prior(url,req);
+      const body=JSON.parse(req.body);
+      assert.equal(body.drop_pending_updates,true);
+      assert.equal(body.url,target);
+      hook=body.url; pending=0; writes++;
+      return ok(true);
+    };
+    const approval=(await card())._meta.freshRevision;
+    const done=await act(drop,approval);
+    assert.equal(done.structuredContent.step,'pair');
+    assert(!JSON.stringify(done).includes('/setup_'));
+    assert.equal(done._meta.freshRevision,undefined);
+    assert((await act(drop,approval)).isError);
+    assert.equal(writes,1);
+  });
+}
+test('changed pending count under lock cancels reset and existing bots never offer it',async()=>{
+  let count=8;
+  inspectHook=()=>ok({url:hook,allowed_updates:groupUpdates,pending_update_count:count});
+  const proof=(await act('verify',(await card())._meta.revision))._meta.freshRevision;
+  inspectHook=()=>ok({url:hook,allowed_updates:groupUpdates,pending_update_count:count++});
+  assert((await act('connect_fresh',proof)).isError);
+  assert.equal(writes,0);
+  assert.equal((await card())._meta?.freshRevision,undefined);
+});
+test('pending updates preserved by default and on independent Site path',async()=>{
+  inspectHook=()=>ok({url:hook,allowed_updates:groupUpdates,pending_update_count:5});
+  await post('verify',stamp(await page()));
+  const html=await page();
+  assert.match(html,/Pending updates · 5/);
+  assert(!html.includes('connect_fresh'));
+  assert.equal((await post('connect',stamp(html))).status,303);
+  assert.equal(writes,1);
+});
+test('restoring delivery to the same paired bot never forces a new pairing or offers a reset',async()=>{
+  await save(env,{},{...seed,connected:false});
+  inspectHook=()=>ok({url:hook,pending_update_count:5,allowed_updates:groupUpdates});
+  const approval=await act('verify',(await card())._meta.revision);
+  assert.equal(approval._meta.freshRevision,undefined);
+  assert.equal((await act('connect',approval._meta.revision)).structuredContent.step,'work');
+  const saved=await state(env);
+  assert.equal(saved.telegramOwner,seed.telegramOwner);
+  assert.equal(saved.pair,null);
+  assert.equal(writes,1);
+});
+test('hosting hint never proves a Secret, bypasses access or overrides a live identity',async()=>{
+  const invoke=check_deployment=>rpc('tools/call',{name:'bridge_owner_card',
+    arguments:{view:'onboarding',check_deployment}});
+  delete env.TELEGRAM_BOT_TOKEN;
+  reachable=false;
+  assert.equal((await invoke(true)).structuredContent.step,'prepare');
+  reachable=true;
+  assert.equal(await invoke('unknown'),503);
+  const blocked=await invoke(true);
+  assert.equal(blocked._meta.checkDeployment,true);
+  assert.equal(blocked.structuredContent.tokenState,'absent_from_runtime');
+  assert.equal((await card())._meta.checkDeployment,true);
+  assert.equal((await invoke(false))._meta.checkDeployment,false);
+  env.TELEGRAM_BOT_TOKEN=token;
+  const live=await invoke(true);
+  assert.equal(live.structuredContent.step,'verify');
+  assert.equal(live._meta.checkDeployment,undefined);
+  assert.equal(writes,0);
+});
+
+test('WF-1 expired intent cannot silently bind a different bot on either surface',async()=>{
+  const intend=intended_username=>rpc('tools/call',{name:'bridge_owner_card',arguments:{view:'onboarding',intended_username}});
+  await intend('DifferentBot');
+  advance(880000);
+  assert((await card()).structuredContent.mismatch);
+  advance(80000);
+  assert.match(await page(),/Reconfirm/);
+  const token=env.TELEGRAM_BOT_TOKEN;
+  delete env.TELEGRAM_BOT_TOKEN;
+  assert.match(await page(),/Reconfirm/);
+  assert((await card()).isError);
+  env.TELEGRAM_BOT_TOKEN=token;
+  assert((await card()).isError);
+  assert.equal((await intend('exampleduckbot')).structuredContent.mismatch,false);
+  assert.equal(writes,0);
+});
+test('WF-1 partial webhook cannot advance by Keep',async()=>{
+  inspectHook=()=>ok({url:target,allowed_updates:['message']});
+  const review=await act('verify',(await card())._meta.revision);
+  assert.match(JSON.stringify(await act('keep',review._meta.revision)),/Partial webhook/);
+  assert.equal(writes,0);
 });

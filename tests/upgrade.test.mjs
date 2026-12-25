@@ -8,7 +8,7 @@ import {compose,checkPackage,releaseAsset,reviewQueue,verify,verifyCandidate} fr
 import {stageHistory} from '../plugins/dots-connect/skills/upgrade-telegram/scripts/migrations.mjs';
 
 test('Offline parser pins a single stable fixture and checks actual ZIP bytes and identity',async()=>{
-  const path='output/Dots-Connect-Setup-v0.1.1.zip';
+  const path='output/Dots-Connect-Setup-v0.2.0-dev.3.zip';
   const data=await readFile(path);
   const version=JSON.parse(await readFile('package.json')).version;
   const actual='v'+version;
@@ -31,7 +31,9 @@ test('Offline parser pins a single stable fixture and checks actual ZIP bytes an
   assert.throws(()=>verifyCandidate(data.subarray(1),preview,digest),/digest_mismatch/);
   assert.equal(verifyCandidate(data,preview,digest).bytes,data.length);
   checkPackage(path,actual);
-  assert.equal(name,path.split('/').at(-1));
+  assert.equal('Dots-Connect-Setup-'+actual+'.zip',path.split('/').at(-1));
+  assert.equal(verifyCandidate(data,actual,digest).bytes,data.length);
+  assert.throws(()=>verify(data,actual,digest),/not_stable_release/);
   assert.throws(()=>checkPackage(path,'v1.0.0'),/wrong_package/);
 });
 
@@ -95,7 +97,7 @@ test('a legacy Setup with a matching version and recomputed hash still fails ide
   const dir=await mkdtemp(join(tmpdir(),'identity-'));
   t.after(()=>rm(dir,{recursive:true,force:true}));
   const path=join(dir,'legacy.zip');
-  await cp('output/Dots-Connect-Setup-v0.1.1.zip',path);
+  await cp('output/Dots-Connect-Setup-v0.2.0-dev.3.zip',path);
   const m=JSON.parse(await readFile('plugins/dots-connect/plugin.json'));
   for(const [name,label] of [['dots-in-telegram','Dots Connect'],['dots-connect','Dots in Telegram']]){
     m.name=name;
@@ -105,7 +107,7 @@ test('a legacy Setup with a matching version and recomputed hash still fails ide
     const bytes=await readFile(path);
     const digest='sha256:'+createHash('sha256').update(bytes).digest('hex');
     const tag='v'+m.version;
-    assert.equal(verify(bytes,tag,digest).bytes,bytes.length);
+    assert.equal(verifyCandidate(bytes,tag,digest).bytes,bytes.length);
     assert.throws(()=>checkPackage(path,tag),/wrong_package/);
     assert.throws(()=>checkPackage(path,tag,{restore:true}),/wrong_package/);
   }

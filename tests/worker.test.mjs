@@ -77,6 +77,7 @@ test('28 callback failure/backoff, retry with same ID, one receipt',async()=>{
   assert.equal(row.retry_count,1);assert.equal(row.work_started_at,null);
 });
 test('30 signed webhook repair preserves destination, work and pending updates',async()=>{
+  setMock({allowed:['message','poll']});
   const before=await state(env);
   const page=await worker.fetch(new Request(env.SITE_ORIGIN+'/setup',{headers:auth}),env);
   const html=await page.text();

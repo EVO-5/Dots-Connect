@@ -51,6 +51,8 @@ export async function commitAction(env,s,args,status,row){
   }
   const ok=await change(query(env,`UPDATE actions SET at=?,log=?,result=?,sent=?,outcome=?
     WHERE k=? AND result IS NULL`,time,await pack(env,k+'/log',row),await pack(env,k+'/result',status),
-    status.sent?time:null,status.sent===false?'rejected':null,k));
+    status.sent?time:null,status.sent===false?'rejected':
+      status.sent && row.method==='sendMessage' && args.text==='OK' && args.event_id &&
+      args.reply_parameters?.message_id===claim.route.message?'test_ok':null,k));
   if(!ok)throw Error('lost_claim');
 }

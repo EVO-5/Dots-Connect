@@ -282,8 +282,14 @@ test('owner preflight distinguishes first install, existing Secret, group, secon
   assert.equal(nextSetup({...empty,available:false,installed:false}),'first_install');
   assert.equal(nextSetup({...empty,available:false}),'check_availability');
   assert.equal(nextSetup({...empty,connected:true}),'reconcile');
-  assert.equal(nextSetup(empty),'prepare_relay');
-  assert.equal(nextSetup({...empty,intent:'add'}),'prepare_relay');
+  assert.equal(nextSetup(empty),'request_relay_consent');
+  assert.equal(nextSetup({...empty,approved:false}),'paused');
+  for(const intent of ['connect','add']){
+    assert.equal(nextSetup({...empty,intent,approved:true}),'prepare_relay');
+    assert.equal(nextSetup({...empty,intent,approved:true,provisioning:true}),'reconcile');
+  }
+  assert.equal(nextSetup({...saved,secret:false,saved:true}),'check_saved_settings');
+  assert.equal(nextSetup({...saved,active:true,paired:true,skills:true,workRequested:true}),'reconcile');
   assert.equal(nextSetup(saved),'check_saved_settings');
   assert.equal(nextSetup({...saved,active:true}),'verify_and_pair');
   assert.equal(nextSetup({...saved,active:true,paired:true,skills:true}),'request_work_approval');

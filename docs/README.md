@@ -1,8 +1,8 @@
 # Dots Connect · Documentation · Покажчик
 
-Verify the Dots Connect v0.1.1 Setup ZIP using the guide below. Use only isolated test resources.
+Verify the Dots Connect v0.2.0-dev.3 Setup ZIP using the guide below. Use only isolated test resources.
 
-Звірте ZIP Setup для Dots Connect v0.1.1 за посібником нижче. Використовуйте лише окремі тестові ресурси.
+Звірте ZIP Setup для Dots Connect v0.2.0-dev.3 за посібником нижче. Використовуйте лише окремі тестові ресурси.
 
 Skills link to their local guides. The isolated Work bundle can only link to its own roles and tools. Use this index in the repository to change sections.
 
@@ -10,6 +10,7 @@ Skills link to their local guides. The isolated Work bundle can only link to its
 
 - [English guide](../README.md)
 - [Український посібник](../README.uk.md)
+- [WF-1](onboarding/work-first.md)
 - [Setup flow · Схема підключення](onboarding/README.md)
 - [Test evidence and outstanding checks](pilot-checks.md)
 - [Space and GitHub examples](dot-space.md)

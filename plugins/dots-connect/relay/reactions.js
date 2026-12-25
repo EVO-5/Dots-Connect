@@ -68,6 +68,9 @@ export async function inbox(env,owner,name,a,telegram,connection){
       scope,cached.id,Date.now(),a.revision??queue.revision,...values).first();
   }
   if(name==='openMessage'){
+    if(env.transportReady && a.react && eligible && !queue.revision &&
+        !a.exclude_chats?.includes(d.chat_id) && !await env.transportReady(env,s))
+      return {error:'transport_unverified'};
     const lock=await update("work_state='processing',revision=revision+1,hold_until=min(expires,?3+600000)",
       "(work_state IN ('waiting','deferred') OR (work_state IN ('processing','reacting') AND hold_until<=?3))");
     if(!lock)return {duplicate:true,state:queue.state};
@@ -101,6 +104,7 @@ export async function inbox(env,owner,name,a,telegram,connection){
   if(queue.revision!==a.revision||queue.state!=='processing'||queue.until<=now)return conflict;
   if(queue.reaction===a.state)return {duplicate:true};
   if(queue.reaction && queue.reaction!=='working' && a.state!=='clear')return conflict;
+  if(env.transportReady && !await env.transportReady(env,s))return {error:'transport_unverified'};
   if(!await update("reaction=?5,work_state='reacting'",guard+" AND reaction IS ?6",a.state,queue.reaction))return conflict;
   const reaction=await apply(env,s,d,reactions[a.state],telegram);
   await update("work_state='processing'","work_state='reacting'");

@@ -6,7 +6,7 @@ import {symlinkSync,mkdirSync,mkdtempSync,writeFileSync,readFileSync,rmSync,exis
 import {tmpdir} from 'node:os';
 import {join,posix,sep} from 'node:path';
 import {createHash} from 'node:crypto';
-const archive='output/Dots-Connect-Setup-v0.1.1.zip';
+const archive='output/Dots-Connect-Setup-v0.2.0-dev.3.zip';
 const file=p=>execFileSync('unzip',['-p',archive,p],{encoding:'utf8'});
 const skill=name=>file('skills/'+name+'/SKILL.md');
 const manifest=JSON.parse(file('plugin.json'));
@@ -15,11 +15,11 @@ test('Setup has a distinct identity and keeps the Telegram runtime contract',()=
   const ui=manifest.extensions['com.openai'];
   assert.equal(manifest.name,'dots-connect');
   assert.equal(ui.interface.displayName,'Dots Connect');
-  assert.equal(manifest.version,'0.1.1');
+  assert.equal(manifest.version,'0.2.0-dev.3');
   assert.equal(archive,'output/Dots-Connect-Setup-v'+manifest.version+'.zip');
   assert.equal(ui.onboardingSkill,'./skills/connect-telegram/SKILL.md');
   assert.match(file(ui.onboardingSkill.slice(2)),/^name: connect-telegram$/m);
-  assert.equal(JSON.parse(file('relay/package.json')).version,'0.1.29');
+  assert.equal(JSON.parse(file('relay/package.json')).version,'0.1.33');
   assert.match(file('relay/index.js'),/ui:\/\/dots-connect\//);
   for(const path of ['relay/setup.js','relay/widget.jsx'])assert.match(file(path),/Dots Connect/);
   for(const path of execFileSync('unzip',['-Z1',archive],{encoding:'utf8'}).trim().split('\n')){
@@ -87,8 +87,8 @@ test('installed helper builds private prompt from the exact ZIP, refuses overwri
   const run=(...args)=>execFileSync(process.execPath,[helper,...args],{stdio:'pipe',encoding:'utf8'});
   const version='v'+manifest.version;
   const sha='sha256:'+createHash('sha256').update(readFileSync(archive)).digest('hex');
-  assert.equal(JSON.parse(run(version.includes('-rc.')?'verify-candidate':'verify',archive,version,sha)).digest,sha);
-  if(version.includes('-rc.'))assert.throws(()=>run('verify-restore',archive,version,sha));
+  assert.equal(JSON.parse(run(version.includes('-')?'verify-candidate':'verify',archive,version,sha)).digest,sha);
+  if(version.includes('-'))assert.throws(()=>run('verify-restore',archive,version,sha));
   const rules=join(dir,'rules'),draft=join(dir,'prompt');
   writeFileSync(rules,'Voice=concise. Limit=100000 bytes.');
   assert.equal(run('compose',rules,draft).trim(),'{"prepared":true}');

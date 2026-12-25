@@ -248,6 +248,14 @@ async function send(env,s,a,telegram,name) {
   const block=await peerBlock(destination);
   if (block) return fail(block);
 
+  // Event replays returned above. Preserve standalone receipts on drift too.
+  if(env.transportReady){
+    if(!a.event_id){
+      const receipt=await env.DB.prepare('SELECT signature,result FROM actions WHERE k=?').bind(key).first();
+      if(receipt)return replay(env,key,signature,receipt);
+    }
+    if(!await env.transportReady(env,s))return fail('transport_unverified');
+  }
   if (d.peer) {
     if (d.until<=Date.now()) return fail('event_unavailable');
     const reason=await admitPeer(env,s,d.peer,a.event_id,'out',Date.now());

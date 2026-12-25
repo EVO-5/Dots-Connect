@@ -2,7 +2,7 @@
 
 ## Package verification
 
-Dots Connect Setup 0.1.1 is for fresh installs only. Check dots-connect and Setup version separately from Relay 0.1.29 and event schema 4. Follow [Quick Start](../../telegram-help/references/quick-start.md) on clean test resources. Stop any live change or release lookup.
+Dots Connect Setup 0.2.0-dev.3 is for fresh installs only. Check dots-connect and Setup version separately from Relay 0.1.33 and event schema 4. Follow [Quick Start](../../telegram-help/references/quick-start.md) on clean test resources. Stop any live change or release lookup.
 
 No automatic updates or remote downloads. The Node 24 [helper](../scripts/upgrade.mjs) checks local files only. A source build cannot establish a trusted release or authorize a switch.
 

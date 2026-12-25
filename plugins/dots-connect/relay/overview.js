@@ -44,7 +44,8 @@ export function summarize(entries) {
 const testState=`SELECT CASE WHEN e.revision=0 THEN 'received'
     WHEN e.work_state='completed' AND EXISTS(SELECT 1 FROM actions a
       WHERE a.scope=e.scope AND a.event=e.id AND a.kind='send'
-      AND a.sent>=e.received AND a.result IS NOT NULL) THEN 'confirmed' ELSE 'opened' END
+      AND a.sent>=e.received AND a.result IS NOT NULL AND a.outcome='test_ok') THEN 'reply_accepted'
+    WHEN e.work_state='completed' THEN 'reply_mismatch' ELSE 'opened' END
     FROM events e WHERE e.scope=?1 AND e.chat=?2 AND e.msg='owner-test'
       AND e.received>=?3 AND e.status IN ('accepted','expired')
     ORDER BY e.seq DESC LIMIT 1`;

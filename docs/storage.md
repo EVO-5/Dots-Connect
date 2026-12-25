@@ -1,4 +1,4 @@
-# D1 storage · Relay 0.1.29
+# D1 storage · Relay 0.1.33
 
 > This page describes the [source build](../README.md#build), including migration 0003. The version label alone does not prove compatibility. The upgrade checks below are for diagnosis only.
 

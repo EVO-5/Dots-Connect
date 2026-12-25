@@ -1,7 +1,7 @@
 import { inboxSnapshot, closeInbox, privateTest, describeTelegram, overview, recentActivity, summarize } from './overview.js';
 import { languages } from './i18n.js';
 import { page as renderPage } from './setup.js';
-import { acceptPairing, pairing, proof } from './pairing.js';
+import { acceptPairing, pairing, proof, challenge } from './pairing.js';
 import logo, { brand } from './logo.js';
 import widget from './widget.js';
 import { storageUsage } from './sql.js';
@@ -18,7 +18,7 @@ import { groupUpdates, updateTypes } from './schema.js';
 import { inbox, inboxTools } from './reactions.js';
 import { limits } from './peers.js';
 
-const relayVersion = '0.1.29';
+const relayVersion = '0.1.33';
 const resource = {uri:'ui://dots-connect/'+relayVersion+'/setup.html',name:'Telegram setup',mimeType:'text/html;profile=mcp-app'};
 const linkResource = {...resource,uri:'ui://dots-connect/'+relayVersion+'/open.html',name:'Open Relay'};
 const component = ({uri},visibility) => ({ui:{resourceUri:uri,visibility},'openai/outputTemplate':uri});
@@ -35,10 +35,10 @@ const tools = [
     inputSchema:{...schema({upgrade_check:{type:'boolean',enum:[true]},limit:{type:'integer',minimum:1,maximum:64},message_id:{type:'integer',minimum:1,maximum:Number.MAX_SAFE_INTEGER}}),required:[]},
     annotations:{...read,openWorldHint:false}},
   {name:'bridge_owner_card',title:'Connect Telegram',description:'Guide the current onboarding step and request explicit confirmation. Use bridge_open_relay for a link alone.',
-    inputSchema:{...schema({view:{type:'string',enum:['onboarding']},intended_username:{type:'string',pattern:'^[A-Za-z0-9_]{5,32}$'}}),required:['view']},annotations:read,
+    inputSchema:{...schema({view:{type:'string',enum:['onboarding']},check_deployment:{type:'boolean',description:'False only after the owner confirms no saved Secret. When Secret metadata is saved or uncertain, show deployment checks instead of another paste. UI hint only.'},intended_username:{type:'string',pattern:'^[A-Za-z0-9_]{5,32}$'}}),required:['view']},annotations:read,
     _meta:component(resource,['model','app'])},
   {name:'bridge_owner_step',title:'Confirm Telegram setup',description:'Apply a single explicit owner action on the current card.',
-    inputSchema:schema({action:{type:'string',enum:['choose','reset_same_bot','verify','connect','keep','replace','cancel']},revision:{type:'string',maxLength:96}}),
+    inputSchema:schema({action:{type:'string',enum:['choose','reset_same_bot','verify','connect','keep','replace','cancel','connect_fresh','replace_fresh']},revision:{type:'string',maxLength:96}}),
     annotations:{readOnlyHint:false,destructiveHint:true,openWorldHint:true,idempotentHint:false},
     _meta:{ui:{visibility:['app']}}}
 ];
@@ -72,6 +72,14 @@ async function telegram(env, method, params={},signal=AbortSignal.timeout(8000))
   }
   return body.result;
 }
+// Never cache transport evidence between opening and writing. Recheck the
+// connection after network I/O, before claiming a send or changing a reaction.
+async function transportReady(env,s){
+  try {
+    await inspect(env,s.owner,s);
+    return (await state(env)).revisionId===s.revisionId;
+  } catch {return false}
+}
 async function inspect(env, owner, s) {
   const me = await telegram(env,'getMe');
   if (!me?.is_bot || !Number.isSafeInteger(me.id) || String(me.id) !== env.TELEGRAM_BOT_TOKEN.split(':')[0] ||
@@ -80,7 +88,8 @@ async function inspect(env, owner, s) {
   const {url,allowed_updates,max_connections,has_custom_certificate} = hook;
   const updates=allowed_updates?.length ? allowed_updates : updateTypes.filter(
     k=>!['chat_member','message_reaction','message_reaction_count'].includes(k));
-  const expanded=groupUpdates.every(k=>updates.includes(k));
+  const expanded=Array.isArray(updates) && groupUpdates.every(k=>updates.includes(k));
+  if(env.pilot && s.connected && (!expanded || url!==env.SITE_ORIGIN+await path(env)))throw Error('partial');
   if (typeof url !== 'string') throw Error('telegram');
   const target = env.SITE_ORIGIN + await path(env);
   const mode = !url ? 'missing' : url === target ? 'ours' : 'other';
@@ -112,6 +121,10 @@ function stage(s,v) {
 }
 async function apply(env,owner,s,v,args,scope='') {
   const step = stage(s,v);
+  // Destructive opt-in is available only on a reviewed, unbound widget.
+  // A distinct approval signs the displayed backlog and cannot act as a normal revision.
+  const fresh=args.action===step+'_fresh' && !scope && !env.pilot && canDrop(s,v,step);
+  if(fresh)scope='fresh/'+v.telegram.webhook.pending_update_count+'/';
   const time = Number(args.revision.split('.')[0]);
   if (!Number.isSafeInteger(time) || time>Date.now() || Date.now()-time > 300000 ||
       !equal(args.revision,await revision(env,s,v,scope+step,time))) throw Error('changed');
@@ -126,12 +139,12 @@ async function apply(env,owner,s,v,args,scope='') {
   if (args.action === 'cancel' && ['connect','keep','replace'].includes(step)) {
     return save(env,s,{offer:null,until:0,review:null});
   }
-  if (step !== args.action || !['verify','connect','keep','replace'].includes(step)) throw Error('changed');
+  if (!fresh && (step !== args.action || !['verify','connect','keep','replace'].includes(step))) throw Error('changed');
   if (step === 'verify') {
     // One short-lived identity confirmation, shared with the Site, across access changes.
     return save(env,s,{...(!s.owner?{reviewOwner:owner}:{}),offer:null,until:0,review:{fingerprint:v.fingerprint,until:Date.now()+300000}});
   }
-  return connectWebhook(env,owner,s,v);
+  return connectWebhook(env,owner,s,v,fresh);
 }
 
 // No bot secret is needed to test anonymous reachability. The host must check
@@ -146,21 +159,25 @@ async function reachable(env) {
 }
 
 // Short-lived UI evidence only. Never use this record to authorize a webhook.
-async function preparation(env,owner,refresh=false,intended) {
+async function preparation(env,owner,refresh=false,intended,hint) {
   const key='setup/'+await hash(JSON.stringify([env.SITE_ORIGIN,owner,relayVersion]));
   const read=await env.DB.prepare('SELECT envelope FROM directory WHERE k=?').bind(key).first();
   const prev=read && JSON.parse(read.envelope);
   const fresh=prev?.until>Date.now();
-  const username=intended ?? (fresh?prev.username:undefined);
+  const pending=hint ?? !!prev?.pending;
+  const intentUntil=intended ? Date.now()+900000 : prev?.intentUntil ?? prev?.until;
+  if(!intended && prev?.username && intentUntil<=Date.now())throw Error('reconfirm');
+  const username=intended ?? prev?.username;
   const ready=refresh ? await reachable(env) : fresh && prev.ready;
-  if(refresh && (!fresh || prev.ready!==ready || username!==prev.username || prev.until<Date.now()+60000)){
+  const cleared=hint===undefined?prev?.cleared:hint===false;
+  if(refresh && (!fresh || cleared!==prev.cleared || pending!==prev.pending || intentUntil!==prev.intentUntil || prev.ready!==ready || username!==prev.username || prev.until<Date.now()+60000)){
     // Also verify the current schema before requesting a credential.
     await env.DB.prepare('SELECT work_state,revision,hold_until,reaction,items,bytes FROM events CROSS JOIN inbox_usage LIMIT 1').first();
     const write=await env.DB.prepare('INSERT INTO directory(k,revision,envelope) VALUES(?,?,?) ON CONFLICT(k) DO UPDATE SET envelope=excluded.envelope, revision=excluded.revision')
-      .bind(key,crypto.randomUUID(),JSON.stringify({username,ready,until:Date.now()+900000})).run();
+      .bind(key,crypto.randomUUID(),JSON.stringify({username,ready,pending,cleared,intentUntil,until:Date.now()+900000})).run();
     if(!write.success)throw Error('storage');
   }
-  return {ready:!!ready,intended:username,seen:refresh || !!fresh};
+  return {pending,cleared:prev?.cleared,ready:!!ready,intended:username,seen:refresh || !!fresh};
 }
 async function setupConnection(env,owner) {
   const s=await state(env).catch(e=>recoveryState(env,owner,e));
@@ -178,20 +195,26 @@ async function checkAccess(env,v) {
 }
 
 // Both owner interfaces use the same reachability, concurrency and read-back checks.
-async function connectWebhook(env,owner,s,v) {
+const canDrop=(s,v,step)=>['connect','replace'].includes(step) &&
+  !s.owner && !s.botId && !s.work && !s.telegramOwner && v.telegram.webhook.pending_update_count>0;
+async function connectWebhook(env,owner,s,v,fresh) {
   const binding = {owner,botId:v.botId,offer:null,until:0,review:null,pair:null};
   if (!await checkAccess(env,v)) throw Error('ingress');
-  if (v.mode === 'ours') return save(env,s,{...binding,connected:true});
+  const finish=verified=>({connected:true,pair:s.telegramOwner?null:challenge(verified.fingerprint)});
+  if (v.mode==='ours' && !v.expanded) throw Error('partial');
+  if (v.mode === 'ours') return save(env,s,{...binding,...finish(v)});
   const token=await secret(env);
   const lock = await save(env,s,{...binding,connected:false});
-  if ((await inspect(env,owner,lock)).fingerprint !== v.fingerprint) throw Error('changed');
+  const latest=await inspect(env,owner,lock);
+  if (latest.fingerprint !== v.fingerprint ||
+      (fresh && latest.telegram.webhook.pending_update_count!==v.telegram.webhook.pending_update_count)) throw Error('changed');
   try {
     await telegram(env,'setWebhook',{url:v.target,secret_token:token,allowed_updates:groupUpdates,
-      max_connections:1,drop_pending_updates:false});
+      max_connections:1,drop_pending_updates:fresh});
   } catch { /* Reconcile the actual destination. Never repeat a write blindly. */ }
   const applied=await inspect(env,owner,lock);
   if (applied.mode!=='ours' || !applied.expanded) throw Error('unconfirmed');
-  return save(env,lock,{connected:true});
+  return save(env,lock,finish(applied));
 }
 function settings(env) {
   if (!env.SECRET_SETTINGS_URL || !URL.canParse(env.SECRET_SETTINGS_URL)) return {};
@@ -200,6 +223,8 @@ function settings(env) {
     ? {settingsUrl:u.href} : {};
 }
 const issues = {
+  partial:'Partial webhook coverage. Review allowed updates before connecting. Nothing changed.',
+  reconfirm:'Reconfirm the intended bot in Setup before continuing.',
   different_bot:'This Relay belongs to another bot. Restore its original Secret. Use a separate Relay for the new bot.',
   unreadable:'Cannot unlock the saved connection. Restore the original Secret before continuing. No data was reset.',
   rotated:'The bot token changed. Pause the existing task. Review Clear data and reconnect in Connect Telegram. All Relay data will be erased only if you confirm. Blocked without the widget.',
@@ -272,20 +297,21 @@ async function call(env,owner,p,connection) {
   }
   const args = p.arguments ?? {}, card = p.name === 'bridge_owner_card', status = p.name === 'bridge_status';
   if (!(card && args.view==='onboarding' && (only(args,['view']) ||
+    (typeof args.check_deployment==='boolean' && only(args,['view','check_deployment'])) ||
     only(args,['view','intended_username']) && typeof args.intended_username==='string' && /^[A-Za-z0-9_]{5,32}$/.test(args.intended_username)) || status && only(args,[]) ||
     p.name === 'bridge_owner_step' && only(args,['action','revision']) && typeof args.revision === 'string'))
     throw Error('changed');
   const meta = settings(env);
-  const missing = rejected => result({
+  const missing = (rejected,pending) => result({
     step:'token',setup_url,relayVersion,connected:false,subscribed:false,rejected,
     tokenState:rejected?'rejected':'absent_from_runtime',publicReachable:true,storageReady:true,
     nextAction:rejected?'check_rejected_secret':'check_site_secret_and_deployment'
-  },meta);
+  },{...meta,checkDeployment:!rejected && pending});
   const prepare=async rejected=>{
-    const pre=await preparation(env,owner,true,args.intended_username).catch(()=>{throw Error('storage')});
+    const pre=await preparation(env,owner,true,args.intended_username,args.check_deployment).catch(e=>{throw Error(e.message==='reconfirm'?'reconfirm':'storage')});
     if(!pre.ready)return result({step:'prepare',relayVersion,setup_url,storageReady:true,
       publicReachable:false,nextAction:'check_site_audience_and_public_probe'},meta);
-    return missing(rejected);
+    return missing(rejected,pre.pending);
   };
   try {
     if(!validToken(env.TELEGRAM_BOT_TOKEN))return await prepare(!!env.TELEGRAM_BOT_TOKEN);
@@ -313,12 +339,14 @@ async function call(env,owner,p,connection) {
     const reachable=denied ? false : ['verify','connect','keep','replace'].includes(current) ? await checkAccess(env,v) : undefined;
     const step = mismatch?'choose':reachable===false && current!=='verify' ? 'access' : current;
     const connected = step === 'work' || step === 'subscribed';
-    const info = {step,reviewChanged:!!s.pendingChange,intended:intended||undefined,mismatch,canChoose:!s.owner,tokenState:'verified',nextAction:nextAction[step],setup_url,relayVersion,webhookReachable:reachable,connected,sendMethod:'sendMessage',destinationsMethod:'listDestinations',paired:connected,webhookConnected:connected || step === 'pair',subscribed:connected && !!active(s),verified:!['verify','recover','choose'].includes(step),
+    const info = {step,ownerDmOnly:env.TELEGRAM_INBOX_GROUPS==='none',reviewChanged:!!s.pendingChange,intended:intended||undefined,mismatch,canChoose:!s.owner,tokenState:'verified',nextAction:nextAction[step],setup_url,relayVersion,webhookReachable:reachable,connected,sendMethod:'sendMessage',destinationsMethod:'listDestinations',paired:connected,webhookConnected:connected || step === 'pair',subscribed:connected && !!active(s),verified:!['verify','recover','choose'].includes(step),
       username:v.username,displayName:v.name,previous:v.previous,relayHost:new URL(env.SITE_ORIGIN).hostname,
       can_join_groups:v.telegram.can_join_groups,can_read_all_group_messages:v.telegram.can_read_all_group_messages,
       telegram:v.telegram,checkedAt:new Date(v.checkedAt).toISOString()};
     // Older Relays require the widget. Advertise the fallback only for supported steps.
-    if (['verify','connect','keep','replace'].includes(step)) info.siteApproval=true;
+    if (!env.pilot && ['verify','connect','keep','replace'].includes(step)) info.siteApproval=true;
+    if(!status && !env.pilot && canDrop(s,v,step))
+      meta.freshRevision=await revision(env,s,v,'fresh/'+v.telegram.webhook.pending_update_count+'/'+step);
     if (s.recovery && status) info.message=issues.rotated;
     if (s.connected && s.telegramOwner) {
       info.eventSchemaVersion=4;
@@ -330,6 +358,7 @@ async function call(env,owner,p,connection) {
     }
     if(connected) {
       if(active(s))info.privateTest=await privateTest(env,s).catch(()=>'unknown');
+      info.deliveryVerified=false;
       info.workStatus={paired:true,subscription:!!active(s),task:'unknown',run:'unknown',social:'unknown',outcome:'unknown'};
     }
     if (card && connected) {
@@ -393,7 +422,7 @@ async function setup(req,env,owner) {
   const choice = new URL(req.url).searchParams.get('lang');
   const saved = req.headers.get('cookie')?.match(/(?:^|; *)__Host-relay-lang=(en|uk|pl|de|fr)(?:;|$)/)?.[1];
   const page = (view,data) => {
-    const response=renderPage(view,data,choice || saved || req.headers.get('accept-language'));
+    const response=renderPage(view,{...data,ownerDmOnly:env.TELEGRAM_INBOX_GROUPS==='none'},choice || saved || req.headers.get('accept-language'));
     if (choice) response.headers.append('Set-Cookie','__Host-relay-lang='+choice+'; Path=/; Secure; HttpOnly; SameSite=Lax');
     return response;
   };
@@ -406,12 +435,17 @@ async function setup(req,env,owner) {
     try {
       const pre=await preparation(env,owner);
       if(!pre.ready || !await reachable(env))return page('prepare',{seen:pre.seen,paused:checked||pre.ready});
-      return home({rejected:!!env.TELEGRAM_BOT_TOKEN,checked});
-    } catch {return page('retry',{error:issues.storage})}
+      const saved=/(?:^|; *)__Host-relay-pending=1(?:;|$)/.test(req.headers.get('cookie'));
+      const response=home({rejected:!!env.TELEGRAM_BOT_TOKEN,checked:checked||pre.pending||(!pre.cleared && saved)});
+      if(pre.cleared && saved && !checked)response.headers.append('Set-Cookie','__Host-relay-pending=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0');
+      if(checked)response.headers.append('Set-Cookie','__Host-relay-pending=1; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=86400');
+      return response;
+    } catch(e){return page('retry',{error:issues[e.message]??issues.storage})}
   };
   const intendedBot = async s => !s.owner && (await preparation(env,owner)).intended;
   const differs = (intended,v) => intended && intended.toLowerCase()!==v.username.toLowerCase();
   const review = async (s,v) => {
+    if(env.pilot)return page('retry',{error:'Blocked without the widget. Return to Setup in the original Work for bot and webhook approval.'});
     const intended=await intendedBot(s);
     const mismatch=differs(intended,v);
     const next = mismatch ? 'verify' : stage(s,v);
@@ -498,6 +532,7 @@ async function setup(req,env,owner) {
       return Response.redirect(env.SITE_ORIGIN+'/setup',303);
     }
     const approval=['verify','replace','connect','keep','cancel'].includes(action);
+    if(env.pilot && (approval || action==='upgrade'))return no();
     if (!approval && !['check','upgrade','confirm','discard','delivery'].includes(action)) return no();
     let v = await inspect(env,owner,s);
     if (approval) {
@@ -559,7 +594,13 @@ async function rpc(env,owner,q) {
       ? p.protocolVersion : '2025-11-25',serverInfo:{name:'dots-connect-relay',version:relayVersion,
         icons:[{src:brand,mimeType:'image/png',sizes:['256x256']}]},capabilities});
     case 'ping': return ok({});
-    case 'tools/list': return ok({tools});
+    case 'tools/list': {
+      if(!env.pilot)return ok({tools});
+      const exposed=structuredClone(tools);
+      const action=exposed.find(t=>t.name==='bridge_owner_step').inputSchema.properties.action;
+      action.enum=action.enum.filter(name=>!name.endsWith('_fresh'));
+      return ok({tools:exposed});
+    }
     case 'tools/call': {
       const start=Date.now();
       // Share a single connection read within this call. Never cache across
@@ -597,7 +638,11 @@ async function rpc(env,owner,q) {
         if (s.owner !== owner) return fail(-32015,'Verify this bot first');
         const stop = q.method === 'events/unsubscribe';
         if (!stop && !s.telegramOwner) return fail(-32015,'Confirm your Telegram ID in this Relay first');
-        if (!stop && (await inspect(env,owner,s).catch(()=>{throw Error('telegram_check_failed')})).mode !== 'ours') return fail(-32015,'Webhook changed');
+        if (!stop) {
+          const current=await inspect(env,owner,s).catch(()=>{throw Error('telegram_check_failed')});
+          if(current.mode!=='ours')return fail(-32015,'Webhook changed');
+          if(!current.expanded)return fail(-32015,issues.partial);
+        }
         return ok(await subscribe(env,s,p,stop));
       } catch (e) {
         const reason = ['invalid_callback','invalid_trigger','invalid_secret','different_task','changed','challenge_failed',
@@ -623,11 +668,13 @@ async function readBody(req,limit) {
   }
 }
 async function body(req) { return JSON.parse(await readBody(req,262144)); }
-export default {
+// WF-1 is a build boundary. Runtime settings cannot switch this export to group mode.
+export default createRelay(true);
+export function createRelay(pilot) { return {
   async fetch(req,src) {
     try {
       // Isolate outbound claims to one request, even on a reused Worker.
-      const env={DB:src.DB,SECRET_SETTINGS_URL:src.SECRET_SETTINGS_URL,SITE_ORIGIN:src.SITE_ORIGIN,
+      const env={pilot,transportReady:pilot?transportReady:null,DB:src.DB,SECRET_SETTINGS_URL:src.SECRET_SETTINGS_URL,SITE_ORIGIN:src.SITE_ORIGIN,
         TELEGRAM_INBOX_GROUPS:src.TELEGRAM_INBOX_GROUPS,
         OWNER_EMAIL:src.OWNER_EMAIL,TELEGRAM_BOT_TOKEN:src.TELEGRAM_BOT_TOKEN};
       const u = new URL(req.url), h = req.headers;
@@ -641,6 +688,7 @@ export default {
           'Content-Type':'image/png', 'Cache-Control':'public, max-age=86400', 'X-Content-Type-Options':'nosniff'
         }});
       }
+      if(pilot && env.TELEGRAM_INBOX_GROUPS!=='none')return new Response('WF-1 paused. Restore TELEGRAM_INBOX_GROUPS=none.',{status:503});
       const owner = h.get('oai-authenticated-user-id');
       const authorized = owner && h.get('oai-authenticated-user-email')?.toLowerCase() === env.OWNER_EMAIL.toLowerCase();
       if (u.pathname==='/avatar' && req.method==='GET' && authorized)
@@ -676,7 +724,7 @@ export default {
           return new Response(null,{status:await acceptPairing(env,update,inspect)});
         return new Response(null,{status:204});
       }
-      try { return new Response(null,{status:await receive(env,update)}); }
+      try { return new Response(null,{status:await receive(env,update,pilot?inspect:null)}); }
       catch {
         console.error('Relay could not process authenticated Telegram update');
         return new Response(null,{status:503});
@@ -684,3 +732,4 @@ export default {
     } catch { return new Response(null,{status:503}); }
   }
 };
+}

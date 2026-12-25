@@ -1,6 +1,6 @@
-# Dots Connect Setup 0.1.1 · fresh installs only
+# Dots Connect Setup 0.2.0-dev.3 · fresh installs only
 
-Setup uses the dots-connect plugin identifier. Relay 0.1.29 retains event schema 4. Stop if an import offers to replace an existing installation.
+One installation request covers the new Relay and public HTTPS. Resume from verified state. Save the Secret once. Check the bot and webhook separately. Pair privately, then return directly to Setup. Use Reply OK to test the saved task. Setup uses the dots-connect plugin identifier. Relay 0.1.33 retains event schema 4. Stop if an import offers to replace an existing installation.
 
 Follow [Quick Start](quick-start.md). Earlier pilot compatibility and restore procedures are historical. Do not switch a live installation.
 

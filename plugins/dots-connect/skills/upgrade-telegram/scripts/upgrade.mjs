@@ -7,7 +7,7 @@ import {pathToFileURL} from 'node:url';
 const fixtureOrigin='https://example.invalid';
 const check=(ok,reason)=>{if(!ok)throw Error(reason)};
 const tag=/^v(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})$/;
-const candidate=/^v(?:0|[1-9]\d{0,5})\.(?:0|[1-9]\d{0,5})\.(?:0|[1-9]\d{0,5})-rc\.[1-9]\d{0,5}$/;
+const candidate=/^v(?:0|[1-9]\d{0,5})\.(?:0|[1-9]\d{0,5})\.(?:0|[1-9]\d{0,5})-(?:dev(?:\.[1-9]\d{0,5})?|rc\.[1-9]\d{0,5})$/;
 const assetName=v=>'Dots-Connect-Setup-'+v+'.zip';
 
 export function releaseAsset(release,requested){

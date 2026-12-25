@@ -5,7 +5,9 @@ import assert from 'node:assert/strict';
 import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
 const dir = resolve('plugins/dots-connect/relay/dist/server');
-const {default:worker} = await import(pathToFileURL(dir+'/index.js'));
+const {default:pilot,createRelay} = await import(pathToFileURL(dir+'/index.js'));
+export {pilot};
+const worker=createRelay(false);
 const {derive,save,state,loadRecord} = await import(pathToFileURL(dir+'/store.js'));
 import {DB,db,reset,snapshot,totals} from './database.mjs';
 let fileDownloads=0,profileMode='none';
@@ -139,7 +141,8 @@ async function mock(req) {
 }
 const diag=(a={},h)=>call('bridge_diagnostics',a,h);
 const latest=async()=>(await diag()).entries[0];
-let allowed=['message','poll'],config,privacy=false,fileSize=3,fileBytes='abc',filePath='photos/a.jpg';
+import {groupUpdates} from '../plugins/dots-connect/relay/dist/server/schema.js';
+let allowed=groupUpdates,config,privacy=false,fileSize=3,fileBytes='abc',filePath='photos/a.jpg';
 const direct={chat:{type:'private',id:777},is_topic_message:false,message_thread_id:undefined};
 const options=id=>({event_id:id,idempotency_key:'key_'+id,text:'hello'});
 async function post(update,server=worker) {
@@ -152,6 +155,6 @@ export function callback(status,fn) { code=status; mutate=fn; }
 
 export {now,config,allowed,fileBytes,fileDownloads,privacy,target,secret,order,diag,json,derive};
 export function setMock(patch) {
-  ({profileMode, fileBytes, code, mutate, reactionCode, mode, fileSize, filePath} =
-    {profileMode, fileBytes, code, mutate, reactionCode, mode, fileSize, filePath, ...patch});
+  ({allowed, profileMode, fileBytes, code, mutate, reactionCode, mode, fileSize, filePath} =
+    {allowed, profileMode, fileBytes, code, mutate, reactionCode, mode, fileSize, filePath, ...patch});
 }

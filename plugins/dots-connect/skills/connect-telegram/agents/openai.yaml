@@ -1,4 +1,4 @@
 interface:
   display_name: "Connect Telegram"
   short_description: "Connect a bot, check group visibility or its Work task"
-  default_prompt: "Use $connect-telegram to guide Setup in my language. Reuse my Relay or prepare its Site and MCP connection before the token step."
+  default_prompt: "Use $connect-telegram in my original private Work only. Else explain and stop. For this pilot Customize for paired owner DM only. Match existing resources first. Ask once for a new Relay including public HTTPS and authenticated MCP. Check Secret status before BotFather."

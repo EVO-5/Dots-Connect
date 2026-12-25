@@ -1,4 +1,4 @@
-# Telegram event schema v4 · 0.1.29
+# Telegram event schema v4 · 0.1.33
 
 [English guide](../README.md) · [Український посібник](../README.uk.md) · [Storage](storage.md)
 
@@ -8,7 +8,7 @@ Telegram controls chat visibility and actual writes. One bot has one Relay and o
 
 1. For this source build use a new test bot, fresh Site, empty D1 and one new Work task. Keep older pilots separate. A matching version label does not establish compatibility.
 2. Follow [Setup](../README.md#install) and confirm the matched owner. Use one subscription for this bot. Only use **Enable expanded events** to repair an incomplete selection on this version.
-3. Check relayVersion 0.1.29, eventSchemaVersion 4, the authenticated tools and one saved task. Check a fresh run in Scheduled separately. Updating a Site does not update a task prompt. A v3 task expecting inline text or markSeen cannot consume v4 safely. Do not switch a live bot until its existing task, subscription, owner rules and pending work have been verified.
+3. Check relayVersion 0.1.33, eventSchemaVersion 4, the authenticated tools and one saved task. Check a fresh run in Scheduled separately. Updating a Site does not update a task prompt. A v3 task expecting inline text or markSeen cannot consume v4 safely. Do not switch a live bot until its existing task, subscription, owner rules and pending work have been verified.
 
 ## Operator evidence
 

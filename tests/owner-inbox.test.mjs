@@ -410,3 +410,15 @@ test('renewing the same native subscription before its 24 h limit preserves dail
     assert(item(accepted[0]).payload);
   }finally{globalThis.fetch=original}
 });
+
+test('WF-1 owner-only admission excludes groups and foreign DMs before storage',async()=>{
+  env.TELEGRAM_INBOX_GROUPS='none';
+  assert.equal((await call('bridge_status',{})).ownerDmOnly,true);
+  await incoming(501);
+  await incoming(502,{...direct,from:{id:111,is_bot:false}});
+  assert.equal(usage().items,0);
+  assert.equal(events.length,0);
+  await incoming(503,{...direct,text:'Reply OK'});
+  assert.equal(events.length,1);
+  assert.equal(usage().items,1);
+});

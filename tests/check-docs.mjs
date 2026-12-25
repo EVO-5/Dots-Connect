@@ -29,7 +29,7 @@ assert.equal(ui.websiteURL,metadata.homepage);
 assert.equal(ui.supportURL,repo+'/issues');
 assert.equal(ui.displayName,'Dots Connect');
 assert.equal(metadata.name,'dots-connect');
-assert.equal(metadata.version,'0.1.1');
+assert.equal(metadata.version,'0.2.0-dev.3');
 const marketplace=JSON.parse(body('.agents/plugins/marketplace.json'));
 assert.equal(marketplace.plugins.length,1);
 assert.equal(marketplace.plugins[0].name,metadata.name);
@@ -50,8 +50,8 @@ let checked=0;
 for (const [p,text] of parsed) {
   for (const [,href] of text.matchAll(/(?:\]\(|<img src=")([^")\s]+)/g)) {
     if (/^https?:/.test(href)) {
-      if (href.startsWith(repo.slice(0,repo.lastIndexOf('/')+1))) assert([repo,repo+'/issues',release].includes(href),p);
-      assert(href===release || (!href.includes('/releases/') && !href.includes('/issues/')),p);
+      if (href.startsWith(repo.slice(0,repo.lastIndexOf('/')+1))) assert([repo,repo+'/issues'].includes(href),p);
+      assert(!href.includes('/releases/') && !href.includes('/issues/'),p);
       continue;
     }
     const [file,hash]=href.split('#').map(decodeURIComponent);
@@ -74,11 +74,11 @@ for (const p of docs) {
 }
 for(const p of readmes) {
   const s=body(p);
-  for (const value of ['SHA256SUMS','sha256sum -c SHA256SUMS','output/Dots-Connect-Setup-v0.1.1.zip',
+  for (const value of ['SHA256SUMS','sha256sum -c SHA256SUMS','output/Dots-Connect-Setup-v0.2.0-dev.3.zip',
     'npm ci','npm run build','npm test','npm run coverage','npm run check:package',
-    '# Dots Connect',':Duck','v0.1.1','dots-connect','0.1.29','ChatGPT Sites',repo,repo+'/issues','Dots Connect',logos[0],'Free','Go','telegram.message.received'])
+    '# Dots Connect',':Duck','v0.2.0-dev.3','dots-connect','0.1.33','ChatGPT Sites',repo,repo+'/issues','Dots Connect',logos[0],'Free','Go','telegram.message.received'])
     assert(s.includes(value),p+' missing '+value);
-  assert(!s.includes('git rev-parse')&&s.includes(release));
+  assert(!s.includes('git rev-parse')&&!s.includes(release)&&s.includes('](#build)'));
   assert(targets.get(p).has(readmes.find(t=>t!==p)));
 }
 // Normalize the two intentional language switches before comparing the guides.

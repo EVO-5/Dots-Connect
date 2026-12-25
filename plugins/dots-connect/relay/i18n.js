@@ -13,7 +13,8 @@ export function progress(n,t) {
 }
 export function testLabel(state){
   return ({received:'Test received · waiting for Work to open it',opened:'Test opened · reply unconfirmed',
-    confirmed:'Telegram accepted the test reply',unknown:'Test status unavailable'})[state] || 'Subscription created · awaiting test';
+    reply_mismatch:'A different reply was sent. Test unverified. Do not resend.',
+    reply_accepted:'Telegram accepted the test reply',unknown:'Test status unavailable'})[state] || 'Subscription created · awaiting test';
 }
 export function translator(lang) {
   const column=Object.keys(languages).indexOf(lang);
@@ -21,6 +22,14 @@ export function translator(lang) {
 }
 // Translate only application copy, never names, API payloads or user content.
 const messages=new Map([
+  ["Checking this Relay…","Перевіряємо цей Relay…"],
+  ["Check deployment","Перевірити застосування змін"],
+  ["No reset. Telegram can deliver pending updates to this Relay.","Без очищення. Telegram може доставити чергу на цей Relay."],
+  ["Fresh start for this bot only. Permanently discard all updates still queued at Telegram when it switches, including new arrivals. Cannot undo.","Чистий старт лише цього бота. Видалити назавжди всю чергу Telegram на момент перемикання, включно з новими подіями. Відновити її неможливо."],
+  ["Discard pending updates and switch","Видалити чергу й перемкнути"],
+  ["Scheduled → this task → Edit task → Instructions","Scheduled → це завдання → Edit task → Instructions"],
+  ["Keep the token on your clipboard. Type this key.","Залиште токен у буфері обміну. Введіть назву ключа вручну."],
+  ["Type the key name. Paste the token only as a Secret, never in chat.","Введіть назву ключа вручну. Вставте токен лише у Secret. Не надсилайте його в чат."],
   ["Inbox details", "Деталі вхідних"],
   ["Older mail", "Старіші вхідні"],
   ["Until closed", "До закриття"],
@@ -69,7 +78,7 @@ const messages=new Map([
   ["What can the bot see?", "Що бачить бот?"],
   ["Group Privacy limits which group messages Telegram forwards. Keep it on to start. Optional Bot-to-Bot allows some exchanges with other bots. Work decides when to reply.", "Group Privacy обмежує повідомлення, які Telegram передає з групи. Спочатку залиште цей режим увімкненим. За потреби Bot-to-Bot дозволяє окремі обміни з іншими ботами. Коли відповідати, вирішує Work."],
   ["Awaiting approval in ChatGPT", "Очікуємо підтвердження в ChatGPT"],
-  ["Copy the request into this Relay’s ChatGPT conversation. Review group and owner DM access there. Approve one Work task only if absent from Scheduled and this Relay.", "Скопіюйте запит у чат цього Relay у ChatGPT. Перевірте доступ до груп та приватних повідомлень власника. Підтвердьте одне завдання Work, лише якщо його немає у Scheduled і на цьому Relay."],
+  ["Return to the same private Setup in ChatGPT. Select Connect Work. Check Scheduled and this Relay first. Copy only if you cannot resume.", "Поверніться в той самий приватний Setup у ChatGPT. Виберіть Connect Work. Спершу звірте Scheduled і цей Relay. Копіюйте лише за потреби."],
   ["Copy Work request", "Скопіювати запит для Work"],
   ["Check subscription", "Перевірити підписку"],
   ["Subscription created · awaiting test", "Підписку створено / очікуємо тест"],
